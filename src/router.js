@@ -54,11 +54,10 @@
 // ----------------------------------------------------------------------------
 import express from 'express';
 import multer from 'multer';
-import { MongoClient } from 'mongodb';
-import { readFile } from 'fs/promises';
 import { POKEMON_GENERATIONS, POKEMON_TYPES } from './constants.js';
 import { pokemons, initDb } from './db.js';
 import { validatePokemon, validateAbility } from './validators.js';
+import { demoCases, renderError, parsePokemonFormData } from './helpers.js';
 
 /**
 - Multer middleware instance to store uploaded artwork into './uploads/' directory
@@ -268,86 +267,6 @@ router.get('/new-pokemon', (req, res) => {
     });
 });
 
-// ============================================================================
-// 8. DEMONSTRATION ERROR CASES (SHOWCASE MODE)
-// ============================================================================
-/**
-- Pre-defined test cases demonstrated on '/error' to showcase diverse form validation scenarios
-- (Duplicity, out-of-range statistics, unsupported media upload, and 404 resource not found).
- */
-const demoCases = {
-    case1: {
-        iconClass: 'fa-circle-exclamation text-danger',
-        formName: 'Formulario: Crear Nuevo Pokémon (/new-pokemon)',
-        title: 'Error al registrar el Pokémon',
-        badgeClass: 'bg-danger text-white',
-        errorType: 'Conflicto de Duplicidad y Validación (HTTP 409)',
-        message: 'No se pudo procesar la solicitud de creación de Pokémon debido a inconsistencias en los campos enviados:',
-        errorDetails: [
-            '<strong>Número de Pokédex duplicado:</strong> El número introducido (<strong>#25</strong>) ya está registrado en la base de datos (asignado a Pikachu). Cada Pokémon debe contar con un número identificativo único.',
-            '<strong>Campos obligatorios incompletos:</strong> El tipo elemental y la generación deben ser seleccionados obligatoriamente.',
-            '<strong>Rango numérico:</strong> La altura y el peso deben ser valores positivos mayores a 0.'
-        ],
-        hasErrorDetails: true,
-        actionUrl: '/new-pokemon',
-        actionText: 'Volver al formulario de creación',
-        backUrl: '/',
-        backText: 'Ir al inicio (Pokédex)'
-    },
-    case2: {
-        iconClass: 'fa-circle-exclamation text-danger',
-        formName: 'Formulario: Crear Movimiento (/pokemon/25)',
-        title: 'Error al añadir movimiento a Pikachu',
-        badgeClass: 'bg-warning text-dark',
-        errorType: 'Valores Fuera de Rango (HTTP 422 - Unprocessable Entity)',
-        message: 'Los valores numéricos introducidos para las estadísticas del movimiento no cumplen con las especificaciones del juego:',
-        errorDetails: [
-            '<strong>Precisión fuera de rango:</strong> El valor indicado (<strong>120%</strong>) debe encontrarse en el rango de <strong>30%</strong> a <strong>100%</strong>.',
-            '<strong>Número de movimientos (PP) inválido:</strong> Se han configurado <strong>200 PP</strong>, cuando el límite reglamentario máximo es <strong>160</strong>.',
-            '<strong>Poder fuera de escala:</strong> El poder del ataque debe ser un entero entre <strong>0</strong> y <strong>5050</strong>.'
-        ],
-        hasErrorDetails: true,
-        actionUrl: '/pokemon/25',
-        actionText: 'Volver a la ficha de Pikachu (#0025)',
-        backUrl: '/',
-        backText: 'Ir al inicio (Pokédex)'
-    },
-    case3: {
-        iconClass: 'fa-file-circle-xmark text-danger',
-        formName: 'Formulario: Subida de Ilustración de Pokémon',
-        title: 'Error al procesar el archivo de imagen',
-        badgeClass: 'bg-danger text-white',
-        errorType: 'Formato o Tamaño No Permitido (HTTP 415 - Unsupported Media)',
-        message: 'El archivo adjunto no cumple con los requisitos del servidor para ilustraciones oficiales:',
-        errorDetails: [
-            '<strong>Extensión no soportada:</strong> El archivo subido (<strong>documento.pdf</strong>) no es una imagen válida. Formatos permitidos: <strong>.png, .jpg, .webp</strong>.',
-            '<strong>Tamaño de archivo excedido:</strong> El archivo pesa <strong>12.4 MB</strong>, superando el límite máximo permitido de <strong>5 MB</strong>.'
-        ],
-        hasErrorDetails: true,
-        actionUrl: '/new-pokemon',
-        actionText: 'Reintentar subida en el formulario',
-        backUrl: '/',
-        backText: 'Ir al inicio (Pokédex)'
-    },
-    case4: {
-        iconClass: 'fa-magnifying-glass-chart text-danger',
-        formName: 'Formulario: Operación sobre Pokémon Desconocido',
-        title: 'Pokémon no encontrado',
-        badgeClass: 'bg-danger text-white',
-        errorType: 'Recurso No Encontrado (HTTP 404 - Not Found)',
-        message: 'Se ha intentado procesar una acción o formulario vinculada a un elemento que no existe:',
-        errorDetails: [
-            '<strong>Identificador inexistente:</strong> El número de Pokédex solicitado (<strong>#9999</strong>) no se encuentra registrado en la base de datos.',
-            '<strong>Referencia huérfana:</strong> No es posible asociar movimientos ni editar una entidad que ha sido eliminada o nunca ha existido.'
-        ],
-        hasErrorDetails: true,
-        actionUrl: '/',
-        actionText: 'Volver a la Pokédex principal',
-        backUrl: '/new-pokemon',
-        backText: 'Registrar un nuevo Pokémon'
-    }
-};
-
 /**
 - GET /error
 - Showcase view displaying test demonstration tabs for various error cases.
@@ -359,65 +278,6 @@ router.get('/error', (req, res) => {
         ...demoCases
     });
 });
-
-// ============================================================================
-// 9. CENTRALIZED ERROR RENDERING HELPER (Rubric Items 8, 28)
-// ============================================================================
-/**
-- Helper function to render the reusable error view ('views/error.html' + 'views/form-error.html').
-- 
-- @param {Response} res - Express response object
-- @param {number} statusCode - HTTP status code (e.g. 400, 404, 500)
-- @param {Object} options - Error details (title, message, errors list, actionUrl, actionText)
- */
-function renderError(res, statusCode, { formName, title, errorType, message, errors, actionUrl, actionText }) {
-    return res.status(statusCode).render('error', {
-        pageTitle: title,
-        isDynamic: true,
-        iconClass: 'fa-circle-exclamation text-danger',
-        formName,
-        title,
-        badgeClass: 'bg-danger text-white',
-        errorType,
-        message,
-        hasErrorDetails: Array.isArray(errors) && errors.length > 0,
-        errorDetails: errors || [],
-        actionUrl,
-        actionText,
-        backUrl: '/',
-        backText: 'Volver a la Pokédex'
-    });
-}
-
-// ----------------------------------------------------------------------------
-// 11. FORM DATA EXTRACTION HELPER FOR POKÉMON
-// ----------------------------------------------------------------------------
-/**
-- Extracts and maps raw HTTP POST request fields into a structured Pokémon entity.
-- Handles existing image retention during edit operations when no new file is uploaded.
-- 
-- @param {Request} req - Express request with req.body and req.file
-- @param {Object} [existingPokemon] - Previous document data when editing
-- @returns {Object} Structured Pokémon document ready for validation/persistence
- */
-function parsePokemonFormData(req, existingPokemon) {
-    let selectedType = POKEMON_TYPES[req.body.type];
-
-    return {
-        name: req.body.name,
-        pokedexNumber: Number(req.body.pokedexNumber),
-        formattedNumber: String(req.body.pokedexNumber).padStart(4, '0'),
-        type: req.body.type,
-        typeLabel: selectedType?.label || '',
-        typeIcon: selectedType?.icon || '',
-        generation: Number(req.body.generation),
-        height: Number(req.body.height),
-        weight: Number(req.body.weight),
-        description: req.body.description,
-        image: req.file ? req.file.filename : existingPokemon?.image,
-        abilities: existingPokemon?.abilities || []
-    };
-}
 
 // ============================================================================
 // 12. ROUTE: CREATE NEW POKÉMON (Rubric Items 6, 19, 20)
