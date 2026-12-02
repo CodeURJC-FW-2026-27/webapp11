@@ -232,7 +232,9 @@ router.get('/pokemon/:id', async (req, res) => {
     // Render pokemon.html template
     res.render('pokemon', {
         pokemon: pokemon,
-        types: types
+        types: types,
+        isEdit: false,
+        formAction: '/NewAbility'
     });
 });
 
@@ -266,6 +268,7 @@ router.get('/new-pokemon', (req, res) => {
         generations
     });
 });
+
 
 /**
 - GET /error
@@ -686,6 +689,7 @@ router.get('/ability/:pokemon_id/:ability_id/edit', async (req, res) => {
         pokemon,
         ability,
         isEdit: true,
+        formAction: `/EditAbility/${pokemonId}/${abilityId}`,
         types
     });
 });

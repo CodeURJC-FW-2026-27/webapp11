@@ -142,73 +142,7 @@
     <div class="row justify-content-center">
         <div class="col-12">
             <div class="wb-traffic-inner notika-shadow">
-                <form action="/NewAbility" method="POST" enctype="multipart/form-data">
-                    <input type="hidden" name="pokemon_id" value="{{pokemon.pokedexNumber}}">
-
-                    <!-- Form Row 1: Name & Type -->
-                    <div class="row">
-                        <div class="col-md-6 mb-3">
-                            <label for="Name" class="form-label"><strong>Nombre:</strong></label>
-                            <input type="text" class="form-control" id="Name" name="name" placeholder="Nombre del movimiento" required>
-                        </div> 
-                        
-                        <div class="col-md-6 mb-3">
-                            <label for="Type" class="form-label"><strong>Tipo:</strong></label>
-                            <select class="form-select" id="Type" name="type" required>
-                                <option value="" disabled selected>Selecciona un tipo</option>
-                                {{#types}}
-                                <option value="{{value}}">{{label}}</option>
-                                {{/types}}
-                            </select>
-                        </div> 
-                    </div>
-
-                    <!-- Form Row 2: Category & Power -->
-                    <div class="row">
-                        <div class="col-md-6 mb-3">
-                            <label for="Category" class="form-label"><strong>Categoría:</strong></label>
-                            <input type="text" class="form-control" id="Category" name="category" placeholder="Categoría del movimiento" required>
-                        </div> 
-
-                        <div class="col-md-6 mb-3">
-                            <label for="Power" class="form-label"><strong>Poder:</strong></label>
-                            <input type="number" class="form-control" min="0" max="5050" id="Power" name="power" placeholder="Poder del movimiento (0-5050)" required>
-                        </div>  
-                    </div>
-
-                    <!-- Form Row 3: Accuracy & PP -->
-                    <div class="row">
-                        <div class="col-md-6 mb-3">
-                            <label for="Accuracy" class="form-label"><strong>Precisión:</strong></label>
-                            <input type="number" class="form-control" min="30" max="100" id="Accuracy" name="accuracy" placeholder="Precisión del movimiento (30-100)" required>
-                        </div>  
-
-                        <div class="col-md-6 mb-3">
-                            <label for="PP" class="form-label"><strong>Número de movimientos:</strong></label>
-                            <input type="number" class="form-control" min="1" max="160" id="PP" name="pp" placeholder="Número de movimientos (1-160)" required>
-                        </div>  
-                    </div>
-
-                    <!-- Form Row 4: Description Textarea -->
-                    <div class="mb-3">
-                        <label for="Description" class="form-label"><strong>Descripción:</strong></label>
-                        <textarea class="form-control" id="Description" name="description" rows="3" placeholder="Descripción del movimiento" required></textarea>
-                    </div>
-
-                    <div class="mb-3">
-                        <label for="ability-image" class="form-label">
-                            <strong>Imagen del movimiento:</strong>
-                        </label>
-                        <input type="file" id="ability-image" name="image" class="form-control" accept="image/*">
-                    </div>
-
-                    <!-- Submit Button -->
-                    <div class="d-flex justify-content-center mt-4">
-                        <button type="submit" class="btn btn-primary">
-                            <i class="fa-solid fa-plus me-1"></i> Crear
-                        </button>
-                    </div>
-                </form>
+                {{>ability-form}}
             </div>
         </div>
     </div>

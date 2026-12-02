@@ -1,0 +1,88 @@
+<form action="{{formAction}}" method="POST" enctype="multipart/form-data">
+    {{^isEdit}}
+    <input type="hidden" name="pokemon_id" value="{{pokemon.pokedexNumber}}">
+    {{/isEdit}}
+
+    <!-- Row 1: Name & Type -->
+    <div class="row">
+        <div class="col-md-6 mb-3">
+            <label for="ability-name" class="form-label"><strong>Nombre:</strong></label>
+            <input type="text" id="ability-name" name="name" class="form-control" placeholder="Nombre del movimiento" value="{{ability.name}}" required>
+        </div>
+
+        <div class="col-md-6 mb-3">
+            <label for="ability-type" class="form-label"><strong>Tipo:</strong></label>
+            <select id="ability-type" name="type" class="form-select" required>
+                <option value="" disabled {{^isEdit}}selected{{/isEdit}}>Selecciona un tipo</option>
+                {{#types}}
+                <option value="{{value}}" {{#selected}}selected{{/selected}}>{{label}}</option>
+                {{/types}}
+            </select>
+        </div>
+    </div>
+
+    <!-- Row 2: Category & Power -->
+    <div class="row">
+        <div class="col-md-6 mb-3">
+            <label for="ability-category" class="form-label"><strong>Categoría:</strong></label>
+            <input type="text" id="ability-category" name="category" class="form-control" placeholder="Categoría del movimiento" value="{{ability.category}}" required>
+        </div>
+
+        <div class="col-md-6 mb-3">
+            <label for="ability-power" class="form-label"><strong>Poder:</strong></label>
+            <input type="number" id="ability-power" name="power" class="form-control" min="0" max="5050" placeholder="Poder del movimiento (0-5050)" value="{{ability.power}}" required>
+        </div>
+    </div>
+
+    <!-- Row 3: Accuracy & PP -->
+    <div class="row">
+        <div class="col-md-6 mb-3">
+            <label for="ability-accuracy" class="form-label"><strong>Precisión:</strong></label>
+            <input type="number" id="ability-accuracy" name="accuracy" class="form-control" min="30" max="100" placeholder="Precisión del movimiento (30-100)" value="{{ability.accuracy}}" required>
+        </div>
+
+        <div class="col-md-6 mb-3">
+            <label for="ability-pp" class="form-label"><strong>Número de movimientos (PP):</strong></label>
+            <input type="number" id="ability-pp" name="pp" class="form-control" min="1" max="160" placeholder="Número de movimientos (1-160)" value="{{ability.pp}}" required>
+        </div>
+    </div>
+
+    <!-- Row 4: Description Textarea -->
+    <div class="mb-3">
+        <label for="ability-description" class="form-label"><strong>Descripción:</strong></label>
+        <textarea id="ability-description" name="description" class="form-control" rows="3" placeholder="Descripción del movimiento" required>{{ability.description}}</textarea>
+    </div>
+
+    <!-- Row 5: Optional Image Upload -->
+    <div class="mb-3">
+        <label for="ability-image" class="form-label">
+            <strong>{{#isEdit}}Imagen del movimiento (opcional, mantiene la actual si no subes ninguna):{{/isEdit}}{{^isEdit}}Imagen del movimiento:{{/isEdit}}</strong>
+        </label>
+        {{#isEdit}}
+        {{#ability.image}}
+        <div class="mb-2">
+            <img src="/uploads/{{ability.image}}" alt="{{ability.name}}" width="50" height="50" class="rounded border p-1 bg-white">
+        </div>
+        {{/ability.image}}
+        {{/isEdit}}
+        <input type="file" id="ability-image" name="image" class="form-control" accept="image/*">
+    </div>
+
+    <!-- Form Action Control Buttons -->
+    <div class="d-flex justify-content-center gap-2 mt-4">
+        {{#isEdit}}
+        <button type="submit" class="btn btn-primary">
+            <i class="fa-solid fa-floppy-disk me-1"></i> Guardar
+        </button>
+        <a href="/pokemon/{{pokemon.pokedexNumber}}" class="btn btn-primary" role="button">
+            <i class="fa-solid fa-xmark me-1"></i> Cancelar
+        </a>
+        {{/isEdit}}
+
+        {{^isEdit}}
+        <button type="submit" class="btn btn-primary">
+            <i class="fa-solid fa-plus me-1"></i> Crear
+        </button>
+        {{/isEdit}}
+    </div>
+</form>
