@@ -1,123 +1,15 @@
 {{>header}}
 
 <!-- =========================================================================
-     ERROR PAGE: REUSABLE FORM PROCESSING ERROR & DEMONSTRATIONS
-     Encapsulates the error layout in the 'form-error' partial.
-     Can target ANY form across the application.
-     Features a demonstration showcase for testing multiple error scenarios.
+     ERROR PAGE: REUSABLE FORM PROCESSING & HTTP ERROR VIEW
+     Renders the 'form-error' partial with dynamic error context.
      ========================================================================= -->
 <div class="container error-page-container py-4 py-md-5">
-    {{#isDynamic}}
-    <!-- =====================================================================
-         1. DYNAMIC ERROR MODE
-         Rendered when specific error data is supplied by an Express controller.
-         Reuses the generic 'form-error' partial for any form.
-         ===================================================================== -->
     <div class="row justify-content-center">
         <div class="col-12 col-xl-9">
             {{>form-error}}
         </div>
     </div>
-    {{/isDynamic}}
-
-    {{^isDynamic}}
-    <!-- =====================================================================
-         2. DEMONSTRATIONS SHOWCASE MODE
-         Demonstrates how the error page and reusable partial adapt to
-         different forms across the application (Creation, Moves, Uploads, 404).
-         ===================================================================== -->
-    <div class="error-showcase-header text-center mb-4">
-        <span class="error-kicker"><i class="fa-solid fa-shield-halved me-2"></i>Panel de pruebas</span>
-        <h1 class="error-showcase-title">Detección de errores en formularios</h1>
-        <p class="error-showcase-copy">
-            El sistema adapta el mismo diseño a cada tipo de operación. Selecciona un caso para ver su detalle.
-        </p>
-    </div>
-
-    <div class="row g-4 align-items-start">
-        <!-- Bootstrap 5 Navigation Pills for Error Demonstrations -->
-        <aside class="col-12 col-lg-4">
-            <div class="error-tabs-card" role="tablist" aria-label="Casos de error">
-                <button class="error-tab active" id="tab-case-1" data-bs-toggle="pill"
-                    data-bs-target="#demo-case-1" type="button" role="tab" aria-controls="demo-case-1"
-                    aria-selected="true">
-                    <span class="error-tab-icon"><i class="fa-solid fa-plus"></i></span>
-                    <span class="error-tab-text"><strong>Crear Pokémon</strong><small>Duplicidad y validación</small></span>
-                    <i class="fa-solid fa-chevron-right error-tab-arrow"></i>
-                </button>
-
-                <button class="error-tab" id="tab-case-2" data-bs-toggle="pill"
-                    data-bs-target="#demo-case-2" type="button" role="tab" aria-controls="demo-case-2"
-                    aria-selected="false">
-                    <span class="error-tab-icon"><i class="fa-solid fa-bolt"></i></span>
-                    <span class="error-tab-text"><strong>Nuevo movimiento</strong><small>Valores fuera de rango</small></span>
-                    <i class="fa-solid fa-chevron-right error-tab-arrow"></i>
-                </button>
-
-                <button class="error-tab" id="tab-case-3" data-bs-toggle="pill"
-                    data-bs-target="#demo-case-3" type="button" role="tab" aria-controls="demo-case-3"
-                    aria-selected="false">
-                    <span class="error-tab-icon"><i class="fa-solid fa-image"></i></span>
-                    <span class="error-tab-text"><strong>Subida de imagen</strong><small>Formato o tamaño</small></span>
-                    <i class="fa-solid fa-chevron-right error-tab-arrow"></i>
-                </button>
-
-                <button class="error-tab" id="tab-case-4" data-bs-toggle="pill"
-                    data-bs-target="#demo-case-4" type="button" role="tab" aria-controls="demo-case-4"
-                    aria-selected="false">
-                    <span class="error-tab-icon"><i class="fa-solid fa-magnifying-glass"></i></span>
-                    <span class="error-tab-text"><strong>Recurso inexistente</strong><small>Error HTTP 404</small></span>
-                    <i class="fa-solid fa-chevron-right error-tab-arrow"></i>
-                </button>
-            </div>
-        </aside>
-
-        <!-- Tab Content Panes (Reusing the 'form-error' partial for each demonstration case) -->
-        <main class="col-12 col-lg-8">
-            <div class="tab-content" id="errorDemoTabsContent">
-                <!-- -------------------------------------------------------------
-                     DEMONSTRATION CASE 1: POKÉMON CREATION FORM
-                     Error: Duplicity conflict (pokedexNumber #25 already taken) & validation
-                     ------------------------------------------------------------- -->
-                <div class="tab-pane fade show active" id="demo-case-1" role="tabpanel" aria-labelledby="tab-case-1">
-                    {{#case1}}
-                    {{>form-error}}
-                    {{/case1}}
-                </div>
-
-                <!-- -------------------------------------------------------------
-                     DEMONSTRATION CASE 2: POKÉMON MOVE FORM
-                     Error: Out-of-range numerical values (Accuracy > 100%, PP > 160)
-                     ------------------------------------------------------------- -->
-                <div class="tab-pane fade" id="demo-case-2" role="tabpanel" aria-labelledby="tab-case-2">
-                    {{#case2}}
-                    {{>form-error}}
-                    {{/case2}}
-                </div>
-
-                <!-- -------------------------------------------------------------
-                     DEMONSTRATION CASE 3: FILE / MEDIA UPLOAD FORM
-                     Error: Unsupported media type (PDF instead of image) & size > 5MB
-                     ------------------------------------------------------------- -->
-                <div class="tab-pane fade" id="demo-case-3" role="tabpanel" aria-labelledby="tab-case-3">
-                    {{#case3}}
-                    {{>form-error}}
-                    {{/case3}}
-                </div>
-
-                <!-- -------------------------------------------------------------
-                     DEMONSTRATION CASE 4: NOT FOUND / INVALID RESOURCE FORM
-                     Error: HTTP 404 (Target Pokemon ID #9999 does not exist)
-                     ------------------------------------------------------------- -->
-                <div class="tab-pane fade" id="demo-case-4" role="tabpanel" aria-labelledby="tab-case-4">
-                    {{#case4}}
-                    {{>form-error}}
-                    {{/case4}}
-                </div>
-            </div>
-        </main>
-    </div>
-    {{/isDynamic}}
 </div>
 
 {{>footer}}

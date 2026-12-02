@@ -57,7 +57,7 @@ import multer from 'multer';
 import { POKEMON_GENERATIONS, POKEMON_TYPES } from './constants.js';
 import { pokemons, initDb } from './db.js';
 import { validatePokemon, validateAbility } from './validators.js';
-import { demoCases, renderError, parsePokemonFormData } from './helpers.js';
+import { renderError, parsePokemonFormData } from './helpers.js';
 
 /**
 - Multer middleware instance to store uploaded artwork into './uploads/' directory
@@ -266,19 +266,6 @@ router.get('/new-pokemon', (req, res) => {
         formAction: '/NewPokemon',
         types,
         generations
-    });
-});
-
-
-/**
-- GET /error
-- Showcase view displaying test demonstration tabs for various error cases.
- */
-router.get('/error', (req, res) => {
-    res.render('error', {
-        pageTitle: 'Errores en Formularios',
-        isDynamic: false,
-        ...demoCases
     });
 });
 
