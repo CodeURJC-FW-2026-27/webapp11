@@ -1,52 +1,52 @@
 /**
- * ============================================================================
- * ROTOMWEB DEX - APPLICATION ROUTER & CONTROLLER (src/router.js)
- * ============================================================================
- * 
- * Central controller module implementing backend logic, database operations,
- * and routing for the RotomWeb Dex web application.
- * 
- * QUICK REFERENCE / TABLE OF CONTENTS FOR DEFENSE:
- * ----------------------------------------------------------------------------
- * 1. DATABASE & STORAGE SETUP
- *    - MongoDB connection & collection selection ('pokedex' -> 'pokemons')
- *    - Multer file upload configuration (destination: './uploads/')
- * 
- * 2. METADATA & CONSTANTS
- *    - POKEMON_GENERATIONS: Generation options (Gen I through Gen IX)
- *    - pokemonTypes: Available elemental types with Spanish labels and TCG icons
- * 
- * 3. DATABASE INITIALIZATION & SEEDING (Rubric Item 2 & 30)
- *    - initDb(): Creates uploads folder, seeds 'pokemons.json' if collection is empty,
- *      and copies initial artwork from 'data/images/' to './uploads/'.
- * 
- * 4. POKÉDEX & NAVIGATION ROUTES
- *    - GET  /               : Main page with 6-item pagination, search & filters (Rubric Items 3, 4, 5)
- *    - GET  /pokemon/:id    : Single Pokémon detail view with move list (Rubric Items 9, 10, 14)
- *    - GET  /new-pokemon    : Form to create a new Pokémon (Rubric Item 19, 29)
- * 
- * 5. ERROR HANDLING ARCHITECTURE (Rubric Items 8, 28)
- *    - demoCases            : Predefined demonstration cases for error testing (409, 422, 415, 404)
- *    - GET  /error          : Error showcase view with tabbed demonstrations
- *    - renderError()        : Centralized helper to render 'error.html' with dynamic context
- * 
- * 6. VALIDATION & DATA PARSING (Rubric Items 6, 7, 15)
- *    - validatePokemon()    : Server-side validation for Pokémon attributes & duplicity checks
- *    - parsePokemonFormData(): Form data extraction and formatting for Pokémon entities
- *    - validateAbility()    : Server-side validation for moves / abilities
- * 
- * 7. MAIN ENTITY (POKÉMON) CRUD HANDLERS
- *    - POST /NewPokemon     : Create Pokémon in MongoDB & show confirmation (Rubric Items 6, 19, 20)
- *    - GET  /pokemon/:id/edit: Load edit form populated with current Pokémon data (Rubric Item 12)
- *    - POST /EditPokemon/:id : Update Pokémon data & image in MongoDB (Rubric Items 13, 20)
- *    - POST /pokemon/:id/delete: Remove Pokémon from MongoDB using deleteOne (Rubric Items 11, 20)
- * 
- * 8. SECONDARY ENTITY (ABILITY / MOVE) CRUD HANDLERS
- *    - POST /NewAbility     : Append move to Pokémon's array via $push (Rubric Items 15, 20)
- *    - GET  /ability/:pId/:aId/edit: Load move edit form with existing stats (Rubric Item 17)
- *    - POST /EditAbility/:pId/:aId : Update move in MongoDB using positional operator $ (Rubric Items 18, 20)
- *    - POST /pokemon/:pId/ability/:aId/delete: Remove move via $pull (Rubric Items 16, 20)
- * ============================================================================
+- ============================================================================
+- ROTOMWEB DEX - APPLICATION ROUTER & CONTROLLER (src/router.js)
+- ============================================================================
+- 
+- Central controller module implementing backend logic, database operations,
+- and routing for the RotomWeb Dex web application.
+- 
+- QUICK REFERENCE / TABLE OF CONTENTS FOR DEFENSE:
+- ----------------------------------------------------------------------------
+- 1. DATABASE & STORAGE SETUP
+-    - MongoDB connection & collection selection ('pokedex' -> 'pokemons')
+-    - Multer file upload configuration (destination: './uploads/')
+- 
+- 2. METADATA & CONSTANTS
+-    - POKEMON_GENERATIONS: Generation options (Gen I through Gen IX)
+-    - pokemonTypes: Available elemental types with Spanish labels and TCG icons
+- 
+- 3. DATABASE INITIALIZATION & SEEDING (Rubric Item 2 & 30)
+-    - initDb(): Creates uploads folder, seeds 'pokemons.json' if collection is empty,
+-      and copies initial artwork from 'data/images/' to './uploads/'.
+- 
+- 4. POKÉDEX & NAVIGATION ROUTES
+-    - GET  /               : Main page with 6-item pagination, search & filters (Rubric Items 3, 4, 5)
+-    - GET  /pokemon/:id    : Single Pokémon detail view with move list (Rubric Items 9, 10, 14)
+-    - GET  /new-pokemon    : Form to create a new Pokémon (Rubric Item 19, 29)
+- 
+- 5. ERROR HANDLING ARCHITECTURE (Rubric Items 8, 28)
+-    - demoCases            : Predefined demonstration cases for error testing (409, 422, 415, 404)
+-    - GET  /error          : Error showcase view with tabbed demonstrations
+-    - renderError()        : Centralized helper to render 'error.html' with dynamic context
+- 
+- 6. VALIDATION & DATA PARSING (Rubric Items 6, 7, 15)
+-    - validatePokemon()    : Server-side validation for Pokémon attributes & duplicity checks
+-    - parsePokemonFormData(): Form data extraction and formatting for Pokémon entities
+-    - validateAbility()    : Server-side validation for moves / abilities
+- 
+- 7. MAIN ENTITY (POKÉMON) CRUD HANDLERS
+-    - POST /NewPokemon     : Create Pokémon in MongoDB & show confirmation (Rubric Items 6, 19, 20)
+-    - GET  /pokemon/:id/edit: Load edit form populated with current Pokémon data (Rubric Item 12)
+-    - POST /EditPokemon/:id : Update Pokémon data & image in MongoDB (Rubric Items 13, 20)
+-    - POST /pokemon/:id/delete: Remove Pokémon from MongoDB using deleteOne (Rubric Items 11, 20)
+- 
+- 8. SECONDARY ENTITY (ABILITY / MOVE) CRUD HANDLERS
+-    - POST /NewAbility     : Append move to Pokémon's array via $push (Rubric Items 15, 20)
+-    - GET  /ability/:pId/:aId/edit: Load move edit form with existing stats (Rubric Item 17)
+-    - POST /EditAbility/:pId/:aId : Update move in MongoDB using positional operator $ (Rubric Items 18, 20)
+-    - POST /pokemon/:pId/ability/:aId/delete: Remove move via $pull (Rubric Items 16, 20)
+- ============================================================================
  */
 
 // ----------------------------------------------------------------------------
@@ -56,7 +56,7 @@ import express from 'express';
 import multer from 'multer';
 import { MongoClient } from 'mongodb';
 import { readFile } from 'fs/promises';
-
+import { POKEMON_GENERATIONS, POKEMON_TYPES } from './constants.js';
 // ----------------------------------------------------------------------------
 // 2. MONGODB CLIENT & COLLECTION SETUP
 // ----------------------------------------------------------------------------
@@ -66,61 +66,22 @@ const client = new MongoClient('mongodb://localhost:27017');
 const db = client.db('pokedex');
 const pokemons = db.collection('pokemons');
 
-// ----------------------------------------------------------------------------
-// 3. APPLICATION CONSTANTS & METADATA
-// ----------------------------------------------------------------------------
-/**
- * Supported Pokémon generations for categorization and form selects (Gen I - IX)
- */
-const POKEMON_GENERATIONS = [
-    { value: 1, label: 'Gen I (Kanto)' },
-    { value: 2, label: 'Gen II (Johto)' },
-    { value: 3, label: 'Gen III (Hoenn)' },
-    { value: 4, label: 'Gen IV (Sinnoh)' },
-    { value: 5, label: 'Gen V (Unova)' },
-    { value: 6, label: 'Gen VI (Kalos)' },
-    { value: 7, label: 'Gen VII (Alola)' },
-    { value: 8, label: 'Gen VIII (Galar)' },
-    { value: 9, label: 'Gen IX (Paldea)' }
-];
+
 
 /**
- * Multer middleware instance to store uploaded artwork into './uploads/' directory
+- Multer middleware instance to store uploaded artwork into './uploads/' directory
  */
 const upload = multer({ dest: './uploads/' });
 
-/**
- * Dictionary of Pokémon elemental types mapping keys to Spanish labels and custom TCG font icon characters
- */
-const pokemonTypes = {
-    normal:   { label: 'Normal', icon: 'c' },
-    fire:     { label: 'Fuego', icon: 'r' },
-    water:    { label: 'Agua', icon: 'w' },
-    grass:    { label: 'Planta', icon: 'g' },
-    electric: { label: 'Eléctrico', icon: 'l' },
-    ice:      { label: 'Hielo', icon: 'w' },
-    fighting: { label: 'Lucha', icon: 'f' },
-    poison:   { label: 'Veneno', icon: 'p' },
-    ground:   { label: 'Tierra', icon: 'f' },
-    flying:   { label: 'Volador', icon: 'c' },
-    psychic:  { label: 'Psíquico', icon: 'p' },
-    bug:      { label: 'Bicho', icon: 'g' },
-    rock:     { label: 'Roca', icon: 'f' },
-    ghost:    { label: 'Fantasma', icon: 'p' },
-    dragon:   { label: 'Dragón', icon: 'n' },
-    dark:     { label: 'Siniestro', icon: 'd' },
-    steel:    { label: 'Acero', icon: 'm' },
-    fairy:    { label: 'Hada', icon: 'y' }
-};
 
 // ----------------------------------------------------------------------------
 // 4. DATABASE INITIALIZATION & IMAGE PRE-POPULATION (Rubric Items 2 & 30)
 // ----------------------------------------------------------------------------
 /**
- * Asynchronously initializes the database on application startup:
- * 1. Ensures the './uploads' directory exists.
- * 2. Checks if 'pokemons' collection is empty; if so, populates it from 'data/pokemons.json'.
- * 3. Copies initial sample artwork images from 'data/images/' to './uploads/'.
+- Asynchronously initializes the database on application startup:
+- 1. Ensures the './uploads' directory exists.
+- 2. Checks if 'pokemons' collection is empty; if so, populates it from 'data/pokemons.json'.
+- 3. Copies initial sample artwork images from 'data/images/' to './uploads/'.
  */
 async function initDb() {
     try {
@@ -180,14 +141,14 @@ export default router;
 // 5. MAIN PAGE / POKÉDEX GRID WITH PAGINATION & FILTERS (Rubric Items 3, 4, 5)
 // ============================================================================
 /**
- * GET /
- * Main view displaying the paginated Pokémon card grid.
- * 
- * Supports:
- * - Pagination: 6 elements per page (req.query.page)
- * - Text search by name: Case-insensitive regex (req.query.search)
- * - Elemental type filter: (req.query.type)
- * - Generation filter: (req.query.gen)
+- GET /
+- Main view displaying the paginated Pokémon card grid.
+- 
+- Supports:
+- - Pagination: 6 elements per page (req.query.page)
+- - Text search by name: Case-insensitive regex (req.query.search)
+- - Elemental type filter: (req.query.type)
+- - Generation filter: (req.query.gen)
  */
 router.get('/', async (req, res) => {
     try {
@@ -241,7 +202,7 @@ router.get('/', async (req, res) => {
         if (!isNaN(genFilter)) filterParams += `&gen=${genFilter}`;
 
         // Mark the currently active type and generation for the sidebar and offcanvas menu
-        const typesWithActive = Object.entries(pokemonTypes).map(([value, info]) => ({
+        const typesWithActive = Object.entries(POKEMON_TYPES).map(([value, info]) => ({
             value,
             label: info.label,
             icon: info.icon,
@@ -254,7 +215,7 @@ router.get('/', async (req, res) => {
         }));
 
         // Find human-readable labels for the active filter banner
-        const activeTypeObj = pokemonTypes[typeFilter];
+        const activeTypeObj = POKEMON_TYPES[typeFilter];
         const activeGenObj = POKEMON_GENERATIONS.find(g => g.value === genFilter);
 
         // Render index.html template with complete pagination and filter context
@@ -296,9 +257,9 @@ router.get('/', async (req, res) => {
 // 6. POKÉMON DETAIL VIEW & ASSOCIATED MOVES (Rubric Items 9, 10, 14, 15)
 // ============================================================================
 /**
- * GET /pokemon/:id
- * Displays the complete profile of a single Pokémon identified by its pokedexNumber.
- * Shows all primary attributes, artwork, action buttons, list of moves, and the form to add moves.
+- GET /pokemon/:id
+- Displays the complete profile of a single Pokémon identified by its pokedexNumber.
+- Shows all primary attributes, artwork, action buttons, list of moves, and the form to add moves.
  */
 router.get('/pokemon/:id', async (req, res) => {
     // Query MongoDB by pokedexNumber (unique integer ID)
@@ -321,7 +282,7 @@ router.get('/pokemon/:id', async (req, res) => {
     }
     
     // Prepare elemental types list for the "Add Move" form select dropdown
-    const types = Object.entries(pokemonTypes).map(([value, info]) => ({
+    const types = Object.entries(POKEMON_TYPES).map(([value, info]) => ({
         value,
         label: info.label
     }));
@@ -345,12 +306,12 @@ router.get('/pokemon/:id', async (req, res) => {
 // 7. FORM VIEW: CREATE POKÉMON (Rubric Items 19, 29)
 // ============================================================================
 /**
- * GET /new-pokemon
- * Renders the form to register a new Pokémon.
- * Reuses the 'new-pokemon.html' view with isEdit: false (Rubric Item 29).
+- GET /new-pokemon
+- Renders the form to register a new Pokémon.
+- Reuses the 'new-pokemon.html' view with isEdit: false (Rubric Item 29).
  */
 router.get('/new-pokemon', (req, res) => {
-    const types = Object.entries(pokemonTypes).map(([value, info]) => ({
+    const types = Object.entries(POKEMON_TYPES).map(([value, info]) => ({
         value,
         label: info.label,
         selected: false
@@ -376,8 +337,8 @@ router.get('/new-pokemon', (req, res) => {
 // 8. DEMONSTRATION ERROR CASES (SHOWCASE MODE)
 // ============================================================================
 /**
- * Pre-defined test cases demonstrated on '/error' to showcase diverse form validation scenarios
- * (Duplicity, out-of-range statistics, unsupported media upload, and 404 resource not found).
+- Pre-defined test cases demonstrated on '/error' to showcase diverse form validation scenarios
+- (Duplicity, out-of-range statistics, unsupported media upload, and 404 resource not found).
  */
 const demoCases = {
     case1: {
@@ -453,8 +414,8 @@ const demoCases = {
 };
 
 /**
- * GET /error
- * Showcase view displaying test demonstration tabs for various error cases.
+- GET /error
+- Showcase view displaying test demonstration tabs for various error cases.
  */
 router.get('/error', (req, res) => {
     res.render('error', {
@@ -468,11 +429,11 @@ router.get('/error', (req, res) => {
 // 9. CENTRALIZED ERROR RENDERING HELPER (Rubric Items 8, 28)
 // ============================================================================
 /**
- * Helper function to render the reusable error view ('views/error.html' + 'views/form-error.html').
- * 
- * @param {Response} res - Express response object
- * @param {number} statusCode - HTTP status code (e.g. 400, 404, 500)
- * @param {Object} options - Error details (title, message, errors list, actionUrl, actionText)
+- Helper function to render the reusable error view ('views/error.html' + 'views/form-error.html').
+- 
+- @param {Response} res - Express response object
+- @param {number} statusCode - HTTP status code (e.g. 400, 404, 500)
+- @param {Object} options - Error details (title, message, errors list, actionUrl, actionText)
  */
 function renderError(res, statusCode, { formName, title, errorType, message, errors, actionUrl, actionText }) {
     return res.status(statusCode).render('error', {
@@ -497,16 +458,16 @@ function renderError(res, statusCode, { formName, title, errorType, message, err
 // 10. SERVER-SIDE VALIDATION FOR POKÉMON (Rubric Items 6, 7)
 // ============================================================================
 /**
- * Validates Pokémon attributes against all assignment specifications:
- * - Mandatory fields not empty (name, type, generation, height, weight, description, image).
- * - Name starts with an uppercase letter: /^[A-ZÁÉÍÓÚÑ]/.
- * - Description length between 10 and 500 characters.
- * - Numerical ranges: pokedexNumber > 0, height 0.1-100m, weight 0.1-1000kg, generation 1-9.
- * - Uniqueness checks: No duplicate Pokédex number and no duplicate name in MongoDB.
- * 
- * @param {Object} pokemon - Pokémon object to validate
- * @param {ObjectId|null} originalId - MongoDB _id of original document when editing, or null when creating
- * @returns {Promise<Array<string>>} Array of error messages (empty if valid)
+- Validates Pokémon attributes against all assignment specifications:
+- - Mandatory fields not empty (name, type, generation, height, weight, description, image).
+- - Name starts with an uppercase letter: /^[A-ZÁÉÍÓÚÑ]/.
+- - Description length between 10 and 500 characters.
+- - Numerical ranges: pokedexNumber > 0, height 0.1-100m, weight 0.1-1000kg, generation 1-9.
+- - Uniqueness checks: No duplicate Pokédex number and no duplicate name in MongoDB.
+- 
+- @param {Object} pokemon - Pokémon object to validate
+- @param {ObjectId|null} originalId - MongoDB _id of original document when editing, or null when creating
+- @returns {Promise<Array<string>>} Array of error messages (empty if valid)
  */
 async function validatePokemon(pokemon, originalId) {
     let errors = [];
@@ -595,15 +556,15 @@ async function validatePokemon(pokemon, originalId) {
 // 11. FORM DATA EXTRACTION HELPER FOR POKÉMON
 // ----------------------------------------------------------------------------
 /**
- * Extracts and maps raw HTTP POST request fields into a structured Pokémon entity.
- * Handles existing image retention during edit operations when no new file is uploaded.
- * 
- * @param {Request} req - Express request with req.body and req.file
- * @param {Object} [existingPokemon] - Previous document data when editing
- * @returns {Object} Structured Pokémon document ready for validation/persistence
+- Extracts and maps raw HTTP POST request fields into a structured Pokémon entity.
+- Handles existing image retention during edit operations when no new file is uploaded.
+- 
+- @param {Request} req - Express request with req.body and req.file
+- @param {Object} [existingPokemon] - Previous document data when editing
+- @returns {Object} Structured Pokémon document ready for validation/persistence
  */
 function parsePokemonFormData(req, existingPokemon) {
-    let selectedType = pokemonTypes[req.body.type];
+    let selectedType = POKEMON_TYPES[req.body.type];
 
     return {
         name: req.body.name,
@@ -625,12 +586,12 @@ function parsePokemonFormData(req, existingPokemon) {
 // 12. ROUTE: CREATE NEW POKÉMON (Rubric Items 6, 19, 20)
 // ============================================================================
 /**
- * POST /NewPokemon
- * Handles form submission for creating a new Pokémon:
- * 1. Parses form data and multipart image via Multer.
- * 2. Runs comprehensive server-side validation.
- * 3. On error: renders 'error.html' with HTTP status 400.
- * 4. On success: inserts document into MongoDB and renders 'confirmation.html'.
+- POST /NewPokemon
+- Handles form submission for creating a new Pokémon:
+- 1. Parses form data and multipart image via Multer.
+- 2. Runs comprehensive server-side validation.
+- 3. On error: renders 'error.html' with HTTP status 400.
+- 4. On success: inserts document into MongoDB and renders 'confirmation.html'.
  */
 router.post('/NewPokemon', upload.single('image'), async (req, res) => {
     let pokemon = parsePokemonFormData(req);
@@ -669,18 +630,18 @@ router.post('/NewPokemon', upload.single('image'), async (req, res) => {
 // 13. SERVER-SIDE VALIDATION FOR ABILITIES / MOVES (Rubric Item 15)
 // ============================================================================
 /**
- * Validates secondary entity (Move / Ability) attributes:
- * - Mandatory fields: name, type, category, description.
- * - Power: integer between 0 and 5050.
- * - Accuracy: integer between 30 and 100.
- * - PP (Power Points): integer between 1 and 160.
- * - Parent Pokémon must exist.
- * - Duplicate move name check: Moves within the same Pokémon must have unique names.
- * 
- * @param {number} pokemonId - Parent Pokémon's pokedexNumber
- * @param {Object} ability - Ability object to validate
- * @param {string} [originalAbilityId] - Ability ID if editing (to ignore self in uniqueness check)
- * @returns {Promise<Array<string>>} Array of error messages (empty if valid)
+- Validates secondary entity (Move / Ability) attributes:
+- - Mandatory fields: name, type, category, description.
+- - Power: integer between 0 and 5050.
+- - Accuracy: integer between 30 and 100.
+- - PP (Power Points): integer between 1 and 160.
+- - Parent Pokémon must exist.
+- - Duplicate move name check: Moves within the same Pokémon must have unique names.
+- 
+- @param {number} pokemonId - Parent Pokémon's pokedexNumber
+- @param {Object} ability - Ability object to validate
+- @param {string} [originalAbilityId] - Ability ID if editing (to ignore self in uniqueness check)
+- @returns {Promise<Array<string>>} Array of error messages (empty if valid)
  */
 async function validateAbility(pokemonId, ability, originalAbilityId) {
     let errors = [];
@@ -746,18 +707,18 @@ async function validateAbility(pokemonId, ability, originalAbilityId) {
 // 14. ROUTE: CREATE NEW ABILITY / MOVE (Rubric Items 15, 20)
 // ============================================================================
 /**
- * POST /NewAbility
- * Handles adding a new move to an existing Pokémon:
- * 1. Parses move attributes and optional uploaded image.
- * 2. Validates fields using validateAbility().
- * 3. On error: renders error page with HTTP status 400.
- * 4. On success: pushes the new move object to the 'abilities' array using MongoDB $push operator.
- * 5. Renders confirmation page.
+- POST /NewAbility
+- Handles adding a new move to an existing Pokémon:
+- 1. Parses move attributes and optional uploaded image.
+- 2. Validates fields using validateAbility().
+- 3. On error: renders error page with HTTP status 400.
+- 4. On success: pushes the new move object to the 'abilities' array using MongoDB $push operator.
+- 5. Renders confirmation page.
  */
 router.post('/NewAbility', upload.single('image'), async (req, res) => {
     let pokemonId = Number(req.body.pokemon_id);
 
-    let selectedType = pokemonTypes[req.body.type?.toLowerCase()];
+    let selectedType = POKEMON_TYPES[req.body.type?.toLowerCase()];
     let ability = {
         id: req.body.id || String(Date.now()), // Unique identifier for the move
         name: req.body.name,
@@ -814,13 +775,13 @@ router.post('/NewAbility', upload.single('image'), async (req, res) => {
 // 15. ROUTE: EDIT POKÉMON (Rubric Items 13, 20, 29)
 // ============================================================================
 /**
- * POST /EditPokemon/:id
- * Handles updating an existing Pokémon:
- * 1. Checks if Pokémon exists in MongoDB.
- * 2. Parses form fields; if no new image is provided, preserves the existing image.
- * 3. Validates fields, excluding self from uniqueness checks.
- * 4. Updates document in MongoDB using $set.
- * 5. Renders confirmation page.
+- POST /EditPokemon/:id
+- Handles updating an existing Pokémon:
+- 1. Checks if Pokémon exists in MongoDB.
+- 2. Parses form fields; if no new image is provided, preserves the existing image.
+- 3. Validates fields, excluding self from uniqueness checks.
+- 4. Updates document in MongoDB using $set.
+- 5. Renders confirmation page.
  */
 router.post('/EditPokemon/:id', upload.single('image'), async (req, res) => {
     let pokemonId = Number(req.params.id);
@@ -882,12 +843,12 @@ router.post('/EditPokemon/:id', upload.single('image'), async (req, res) => {
 // 16. ROUTE: EDIT ABILITY / MOVE (Rubric Items 18, 20)
 // ============================================================================
 /**
- * POST /EditAbility/:pokemon_id/:ability_id
- * Handles updating an existing move within a Pokémon's embedded abilities array:
- * 1. Finds parent Pokémon and targets the specific move by ID.
- * 2. Re-validates updated statistics.
- * 3. Uses MongoDB positional operator '$' (abilities.$) with $set to update the specific element.
- * 4. Renders confirmation page.
+- POST /EditAbility/:pokemon_id/:ability_id
+- Handles updating an existing move within a Pokémon's embedded abilities array:
+- 1. Finds parent Pokémon and targets the specific move by ID.
+- 2. Re-validates updated statistics.
+- 3. Uses MongoDB positional operator '$' (abilities.$) with $set to update the specific element.
+- 4. Renders confirmation page.
  */
 router.post('/EditAbility/:pokemon_id/:ability_id', upload.single('image'), async (req, res) => {
     let pokemonId = Number(req.params.pokemon_id);
@@ -928,7 +889,7 @@ router.post('/EditAbility/:pokemon_id/:ability_id', upload.single('image'), asyn
     }
 
     // Build the updated ability object, preserving existing image if none was uploaded
-    let selectedType = pokemonTypes[req.body.type?.toLowerCase()];
+    let selectedType = POKEMON_TYPES[req.body.type?.toLowerCase()];
     let editAbility = {
         id: originalAbility.id,
         name: req.body.name,
@@ -999,9 +960,9 @@ router.post('/EditAbility/:pokemon_id/:ability_id', upload.single('image'), asyn
 // 17. ROUTE: LOAD POKÉMON EDIT FORM (Rubric Items 12, 29)
 // ============================================================================
 /**
- * GET /pokemon/:id/edit
- * Renders the pre-populated form to edit an existing Pokémon.
- * Reuses the 'new-pokemon.html' template with isEdit: true (Rubric Item 29).
+- GET /pokemon/:id/edit
+- Renders the pre-populated form to edit an existing Pokémon.
+- Reuses the 'new-pokemon.html' template with isEdit: true (Rubric Item 29).
  */
 router.get('/pokemon/:id/edit', async (req, res) => {
     let pokemonId = Number(req.params.id);
@@ -1023,7 +984,7 @@ router.get('/pokemon/:id/edit', async (req, res) => {
     }
 
     // Mark current Pokémon's elemental type as selected in the dropdown
-    const types = Object.entries(pokemonTypes).map(([value, info]) => ({
+    const types = Object.entries(POKEMON_TYPES).map(([value, info]) => ({
         value,
         label: info.label,
         selected: pokemon.type === value
@@ -1051,8 +1012,8 @@ router.get('/pokemon/:id/edit', async (req, res) => {
 // 18. ROUTE: LOAD ABILITY EDIT FORM (Rubric Item 17)
 // ============================================================================
 /**
- * GET /ability/:pokemon_id/:ability_id/edit
- * Renders the pre-populated edit form for a secondary entity (Move / Ability).
+- GET /ability/:pokemon_id/:ability_id/edit
+- Renders the pre-populated edit form for a secondary entity (Move / Ability).
  */
 router.get('/ability/:pokemon_id/:ability_id/edit', async (req, res) => {
     let pokemonId = Number(req.params.pokemon_id);
@@ -1093,7 +1054,7 @@ router.get('/ability/:pokemon_id/:ability_id/edit', async (req, res) => {
     }
 
     // Mark current ability's type as selected in dropdown
-    const types = Object.entries(pokemonTypes).map(([value, info]) => ({
+    const types = Object.entries(POKEMON_TYPES).map(([value, info]) => ({
         value,
         label: info.label,
         selected: (ability.type || '').toLowerCase() === value || (ability.typeLabel || '').toLowerCase() === info.label.toLowerCase()
@@ -1113,11 +1074,11 @@ router.get('/ability/:pokemon_id/:ability_id/edit', async (req, res) => {
 // 19. ROUTE: DELETE POKÉMON (Rubric Items 11, 20)
 // ============================================================================
 /**
- * POST /pokemon/:id/delete
- * Deletes the primary entity (Pokémon) from MongoDB:
- * 1. Extracts pokedexNumber from params.
- * 2. Calls pokemons.deleteOne({ pokedexNumber: id }).
- * 3. Renders confirmation page redirecting back to main Pokédex grid.
+- POST /pokemon/:id/delete
+- Deletes the primary entity (Pokémon) from MongoDB:
+- 1. Extracts pokedexNumber from params.
+- 2. Calls pokemons.deleteOne({ pokedexNumber: id }).
+- 3. Renders confirmation page redirecting back to main Pokédex grid.
  */
 router.post('/pokemon/:id/delete', async (req, res) => {
     const id = parseInt(req.params.id);
@@ -1139,11 +1100,11 @@ router.post('/pokemon/:id/delete', async (req, res) => {
 // 20. ROUTE: DELETE ABILITY / MOVE (Rubric Items 16, 20)
 // ============================================================================
 /**
- * POST /pokemon/:pokemon_id/ability/:ability_id/delete
- * Deletes a secondary entity (Move) from a Pokémon's embedded array:
- * 1. Matches parent Pokémon by pokedexNumber.
- * 2. Uses MongoDB $pull operator to remove the ability object with matching id.
- * 3. Renders confirmation page with button returning to the Pokémon's profile.
+- POST /pokemon/:pokemon_id/ability/:ability_id/delete
+- Deletes a secondary entity (Move) from a Pokémon's embedded array:
+- 1. Matches parent Pokémon by pokedexNumber.
+- 2. Uses MongoDB $pull operator to remove the ability object with matching id.
+- 3. Renders confirmation page with button returning to the Pokémon's profile.
  */
 router.post('/pokemon/:pokemon_id/ability/:ability_id/delete', async (req, res) => {
     const pokemonId = Number(req.params.pokemon_id);
