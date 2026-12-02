@@ -68,8 +68,18 @@
                     </div>
 
                     <!-- Row 5: Image File Upload Input -->
+                    <!-- Row 5: Image File Upload Input -->
                     <div class="mb-3">
-                        <label for="pokemon-image" class="form-label"><strong>Imagen:</strong></label>
+                        <label for="pokemon-image" class="form-label">
+                            <strong>{{#isEdit}}Imagen (opcional, mantiene la actual si no subes ninguna):{{/isEdit}}{{^isEdit}}Imagen:{{/isEdit}}</strong>
+                        </label>
+                        {{#isEdit}}
+                        {{#pokemon.image}}
+                        <div class="mb-2">
+                            <img src="/uploads/{{pokemon.image}}" alt="{{pokemon.name}}" width="60" height="60" class="rounded border p-1 bg-white">
+                        </div>
+                        {{/pokemon.image}}
+                        {{/isEdit}}
                         <input type="file" id="pokemon-image" name="image" class="form-control" accept="image/*" {{^isEdit}}required{{/isEdit}}>
                     </div>
 
@@ -79,7 +89,7 @@
                             <i class="fa-solid fa-floppy-disk me-1"></i> Guardar
                         </button>
 
-                        <a href="/" class="btn btn-primary" role="button">
+                        <a href="{{#isEdit}}/pokemon/{{pokemon.pokedexNumber}}{{/isEdit}}{{^isEdit}}/{{/isEdit}}" class="btn btn-primary" role="button">
                             <i class="fa-solid fa-xmark me-1"></i> Cancelar
                         </a>
                     </div>
