@@ -8,17 +8,14 @@ export const pokemons = db.collection('pokemons');
 
 export async function initDb() {
     try {
-        // 1. Ensure runtime uploads directory exists
         await fs.mkdir('./uploads', { recursive: true });
 
-        // 2. Reset collection and populate with all Pokémon from JSON on every startup
-        const dataPath = new URL('../data/pokemons.json', import.meta.url);
-        const pokemonsAsObjects = JSON.parse(await readFile(dataPath, 'utf8'));
+        if (await pokemons.countDocuments() === 0) {
+            const dataPath = new URL('../data/pokemons.json', import.meta.url);
+            const pokemonsAsObjects = JSON.parse(await readFile(dataPath, 'utf8'));
+            await pokemons.insertMany(pokemonsAsObjects);
+        }
 
-        await pokemons.deleteMany({});
-        await pokemons.insertMany(pokemonsAsObjects);
-
-        // 3. Copy initial sample images from 'data/images/' to './uploads/'
         const images = await fs.readdir(new URL('../data/images/', import.meta.url));
 
         for (const image of images) {
@@ -37,3 +34,5 @@ export async function initDb() {
         console.error('Error initializing database:', error);
     }
 }
+
+//mongosh pokedex --eval "db.pokemons.drop()" Para hacer pruebas y reiniciar la db
