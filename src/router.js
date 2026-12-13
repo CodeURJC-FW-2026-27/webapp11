@@ -210,7 +210,7 @@ router.get('/pokemon/:id', async (req, res) => {
             message: 'El Pokémon solicitado no existe en la base de datos.',
             actionUrl: '/',
             actionText: 'Volver a la Pokédex',
-            backUrl: '/new-pokemon',
+            backUrl: '/pokemon-form',
             backText: 'Registrar un nuevo Pokémon'
         });
     }
@@ -242,11 +242,11 @@ router.get('/pokemon/:id', async (req, res) => {
 // 7. FORM VIEW: CREATE POKÉMON (Rubric Items 19, 29)
 // ============================================================================
 /**
-- GET /new-pokemon
+- GET /pokemon-form
 - Renders the form to register a new Pokémon.
-- Reuses the 'new-pokemon.html' view with isEdit: false (Rubric Item 29).
+- Reuses the 'pokemon-form.html' view with isEdit: false (Rubric Item 29).
  */
-router.get('/new-pokemon', (req, res) => {
+router.get('/pokemon-form', (req, res) => {
     const types = Object.entries(POKEMON_TYPES).map(([value, info]) => ({
         value,
         label: info.label,
@@ -259,7 +259,7 @@ router.get('/new-pokemon', (req, res) => {
         selected: false
     }));
 
-    res.render('new-pokemon', {
+    res.render('pokemon-form', {
         pageTitle: 'Crear Pokémon',
         isNew: true,
         isEdit: false,
@@ -289,12 +289,12 @@ router.post('/NewPokemon', upload.single('image'), async (req, res) => {
     if (errors.length > 0) {
         console.log("Errores:", errors);
         return renderError(res, 400, {
-            formName: 'Formulario: Crear Nuevo Pokémon (/new-pokemon)',
+            formName: 'Formulario: Crear Nuevo Pokémon (/pokemon-form)',
             title: 'Error al registrar el Pokémon',
             errorType: 'Error de Validación (HTTP 400)',
             message: 'No se pudo registrar el Pokémon debido a los siguientes errores:',
             errors,
-            actionUrl: '/new-pokemon',
+            actionUrl: '/pokemon-form',
             actionText: 'Volver al formulario de creación'
         });
     }
@@ -572,7 +572,7 @@ router.post('/EditAbility/:pokemon_id/:ability_id', upload.single('image'), asyn
 /**
 - GET /pokemon/:id/edit
 - Renders the pre-populated form to edit an existing Pokémon.
-- Reuses the 'new-pokemon.html' template with isEdit: true (Rubric Item 29).
+- Reuses the 'pokemon-form.html' template with isEdit: true (Rubric Item 29).
  */
 router.get('/pokemon/:id/edit', async (req, res) => {
     let pokemonId = Number(req.params.id);
@@ -608,7 +608,7 @@ router.get('/pokemon/:id/edit', async (req, res) => {
     }));
 
     // Render unified form in edit mode
-    res.render('new-pokemon', {
+    res.render('pokemon-form', {
         pageTitle: `Editar ${pokemon.name}`,
         pokemon,
         isEdit: true,
