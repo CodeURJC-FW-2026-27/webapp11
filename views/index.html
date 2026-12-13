@@ -32,7 +32,7 @@
         {{/hasPokemons}}
 
         <!-- Responsive Card Grid -->
-        <div class="row">
+        <div id="pokemon-grid" class="row">
             {{#pokemons}}
             <div class="col-lg-4 col-md-6 col-sm-6 col-12">
                 <a href="/pokemon/{{pokedexNumber}}"
@@ -48,34 +48,11 @@
             {{/pokemons}}
         </div>
 
-        <!-- Pagination Controls -->
-        {{#hasPokemons}}
-        <nav aria-label="Paginación de Pokédex" class="mt-4">
-            <ul class="pagination notika-pagination justify-content-center gap-2">
-
-                <!-- Previous Page Link -->
-                <li class="page-item {{^hasPrev}}disabled{{/hasPrev}}">
-                    <a class="page-link" href="/?page={{prevPage}}{{filterParams}}" aria-label="Anterior">&lt;</a>
-                </li>
-
-                <!-- Page Numbers -->
-                {{#pages}}
-                <li class="page-item {{#active}}active{{/active}}">
-                    <a class="page-link" href="/?page={{number}}{{filterParams}}">{{number}}</a>
-                </li>
-                {{/pages}}
-
-                <!-- Next Page Link -->
-                <li class="page-item {{^hasNext}}disabled{{/hasNext}}">
-                    <a class="page-link" href="/?page={{nextPage}}{{filterParams}}" aria-label="Siguiente">&gt;</a>
-                </li>
-
-            </ul>
-        </nav>
-        {{/hasPokemons}}
-
     </div>
 </div>
 <!-- End Status Area Grid -->
+
+<script src="/js/infinite-scroll.js"></script>
+
 
 {{>footer}}

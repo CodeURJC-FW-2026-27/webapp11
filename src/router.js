@@ -22,12 +22,11 @@
 - 
 - 4. POKÉDEX & NAVIGATION ROUTES
 -    - GET  /               : Main page with 6-item pagination, search & filters (Rubric Items 3, 4, 5)
+-    - GET  /api/pokemons   : JSON endpoint for infinite scroll pagination
 -    - GET  /pokemon/:id    : Single Pokémon detail view with move list (Rubric Items 9, 10, 14)
--    - GET  /new-pokemon    : Form to create a new Pokémon (Rubric Item 19, 29)
+-    - GET  /pokemon-form   : Form to create a new Pokémon (Rubric Item 19, 29)
 - 
 - 5. ERROR HANDLING ARCHITECTURE (Rubric Items 8, 28)
--    - demoCases            : Predefined demonstration cases for error testing (409, 422, 415, 404)
--    - GET  /error          : Error showcase view with tabbed demonstrations
 -    - renderError()        : Centralized helper to render 'error.html' with dynamic context
 - 
 - 6. VALIDATION & DATA PARSING (Rubric Items 6, 7, 15)
@@ -71,69 +70,65 @@ await initDb();
 const router = express.Router();
 export default router;
 
+/**
+- Helper function to query paginated and filtered Pokémon from MongoDB.
+- Shared between GET / (initial render) and GET /api/pokemons (infinite scroll).
+ */
+async function getPaginatedPokemons(query) {
+    const limit = 6;
+    const currentPage = Math.max(1, parseInt(query.page) || 1);
+    const searchQuery = (query.search || '').trim();
+    const typeFilter = (query.type || '').trim();
+    const genFilter = parseInt(query.gen);
+
+    const filter = {};
+    if (searchQuery) {
+        filter.name = { $regex: searchQuery, $options: 'i' };
+    }
+    if (typeFilter) {
+        filter.type = typeFilter;
+    }
+    if (!isNaN(genFilter)) {
+        filter.generation = genFilter;
+    }
+
+    const totalPokemons = await pokemons.countDocuments(filter);
+    const totalPages = Math.max(1, Math.ceil(totalPokemons / limit));
+    const safePage = Math.min(currentPage, totalPages);
+    const skip = (safePage - 1) * limit;
+
+    const pokemonList = await pokemons
+        .find(filter)
+        .skip(skip)
+        .limit(limit)
+        .toArray();
+
+    return {
+        pokemonList,
+        safePage,
+        hasNext: safePage < totalPages,
+        searchQuery,
+        typeFilter,
+        genFilter
+    };
+}
+
 // ============================================================================
-// 5. MAIN PAGE / POKÉDEX GRID WITH PAGINATION & FILTERS (Rubric Items 3, 4, 5)
+// 5. MAIN PAGE / POKÉDEX GRID WITH INFINITE SCROLL & FILTERS
 // ============================================================================
 /**
 - GET /
-- Main view displaying the paginated Pokémon card grid.
-- 
-- Supports:
-- - Pagination: 6 elements per page (req.query.page)
-- - Text search by name: Case-insensitive regex (req.query.search)
-- - Elemental type filter: (req.query.type)
-- - Generation filter: (req.query.gen)
+- Main view displaying the initial Pokémon card grid (first 6 elements).
  */
 router.get('/', async (req, res) => {
     try {
-        const limit = 6; // Requirement: exactly 6 elements per page
-        const currentPage = Math.max(1, parseInt(req.query.page) || 1);
-        const searchQuery = (req.query.search || '').trim();
-        const typeFilter = (req.query.type || '').trim();
-        const genFilter = parseInt(req.query.gen);
-
-        // Build MongoDB filter query combining search, type, and generation
-        const filter = {};
-        if (searchQuery) {
-            // Case-insensitive substring search by Pokémon name (Rubric item 4)
-            filter.name = { $regex: searchQuery, $options: 'i' };
-        }
-        if (typeFilter) {
-            // Filter by elemental type (Rubric item 5)
-            filter.type = typeFilter;
-        }
-        if (!isNaN(genFilter)) {
-            // Filter by generation number (Rubric item 5)
-            filter.generation = genFilter;
-        }
-
-        // Count matching documents to calculate total pages for the current filter
-        const totalPokemons = await pokemons.countDocuments(filter);
-        const totalPages = Math.max(1, Math.ceil(totalPokemons / limit));
-        const safePage = Math.min(currentPage, totalPages);
-        const skip = (safePage - 1) * limit;
-
-        // Fetch only the 6 matching Pokémon for the requested page using skip/limit
-        const pokemonList = await pokemons
-            .find(filter)
-            .skip(skip)
-            .limit(limit)
-            .toArray();
-
-        // Build the array of page numbers for Mustache pagination rendering
-        const pages = [];
-        for (let i = 1; i <= totalPages; i++) {
-            pages.push({
-                number: i,
-                active: i === safePage // Mark current active page for visual highlight
-            });
-        }
-
-        // Preserve active query parameters across pagination links
-        let filterParams = '';
-        if (searchQuery) filterParams += `&search=${searchQuery}`;
-        if (typeFilter) filterParams += `&type=${typeFilter}`;
-        if (!isNaN(genFilter)) filterParams += `&gen=${genFilter}`;
+        const {
+            pokemonList,
+            hasNext,
+            searchQuery,
+            typeFilter,
+            genFilter
+        } = await getPaginatedPokemons(req.query);
 
         // Mark the currently active type and generation for the sidebar and offcanvas menu
         const typesWithActive = Object.entries(POKEMON_TYPES).map(([value, info]) => ({
@@ -152,7 +147,7 @@ router.get('/', async (req, res) => {
         const activeTypeObj = POKEMON_TYPES[typeFilter];
         const activeGenObj = POKEMON_GENERATIONS.find(g => g.value === genFilter);
 
-        // Render index.html template with complete pagination and filter context
+        // Render index.html template with initial 6 Pokémon and filter context
         res.render('index', {
             types: typesWithActive,
             generations: generationsWithActive,
@@ -160,18 +155,13 @@ router.get('/', async (req, res) => {
             isHome: true,
             pokemons: pokemonList,
             hasPokemons: pokemonList.length > 0,
-            pages: pages,
-            hasPrev: safePage > 1,
-            prevPage: safePage - 1,
-            hasNext: safePage < totalPages,
-            nextPage: safePage + 1,
+            hasNext: hasNext,
             searchQuery: searchQuery,
             typeFilter: typeFilter,
             activeTypeLabel: activeTypeObj ? activeTypeObj.label : '',
             genFilter: !isNaN(genFilter) ? genFilter : '',
             activeGenLabel: activeGenObj ? activeGenObj.label : '',
-            hasActiveFilter: Boolean(searchQuery || typeFilter || !isNaN(genFilter)),
-            filterParams: filterParams
+            hasActiveFilter: Boolean(searchQuery || typeFilter || !isNaN(genFilter))
         });
     } catch (error) {
         console.error('Error querying pokemons in MongoDB:', error);
@@ -184,6 +174,24 @@ router.get('/', async (req, res) => {
             actionUrl: '/',
             actionText: 'Reintentar'
         });
+    }
+});
+
+/**
+- GET /api/pokemons
+- JSON endpoint used by AJAX infinite scroll to fetch the next 6 Pokémon.
+ */
+router.get('/api/pokemons', async (req, res) => {
+    try {
+        const { pokemonList, safePage, hasNext } = await getPaginatedPokemons(req.query);
+        res.json({
+            pokemons: pokemonList,
+            currentPage: safePage,
+            hasNext: hasNext
+        });
+    } catch (error) {
+        console.error('Error loading more pokemons:', error);
+        res.status(500).json({ error: 'Error loading more Pokemon' });
     }
 });
 
