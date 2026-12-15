@@ -1,5 +1,6 @@
 document.addEventListener('DOMContentLoaded', () => {
     const grid = document.getElementById('pokemon-grid');
+    const loader = document.getElementById('scroll-loader');
     if (!grid) return;
 
     let currentPage = 1;
@@ -29,11 +30,24 @@ document.addEventListener('DOMContentLoaded', () => {
 
         return col;
     }
+function showNewPokemons(data) {
+        if (data.currentPage > currentPage) {
+            data.pokemons.forEach(function (pokemon) {
+                grid.appendChild(createPokemonCard(pokemon));
+            });
+            currentPage = data.currentPage;
+        }
+
+        hasNext = data.hasNext;
+        isLoading = false;
+        if (loader) loader.classList.add('d-none');
+    }
 
     async function loadNextPage() {
         if (isLoading || !hasNext) return;
 
         isLoading = true;
+        if (loader) loader.classList.remove('d-none');
 
         try {
             const params = new URLSearchParams({ page: currentPage + 1 });
@@ -46,18 +60,13 @@ document.addEventListener('DOMContentLoaded', () => {
 
             const data = await response.json();
 
-            if (data.currentPage > currentPage) {
-                data.pokemons.forEach((pokemon) => {
-                    grid.appendChild(createPokemonCard(pokemon));
-                });
-                currentPage = data.currentPage;
-            }
-
-            hasNext = data.hasNext;
+            setTimeout(function () {
+                showNewPokemons(data);
+            }, 1000);
         } catch (error) {
             console.error('Error loading more Pokemon:', error);
-        } finally {
             isLoading = false;
+            if (loader) loader.classList.add('d-none');
         }
     }
 

@@ -5566,3 +5566,76 @@ textarea.auto-size {
 	}
 }
 
+
+
+/* ============================================================================
+   CUSTOM POKÉBALL LOADING SPINNER
+   ============================================================================ */
+.pokeball-spinner {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    border: 3px solid #131b26;
+    background: linear-gradient(
+        to bottom,
+        #e53935 0%,
+        #e53935 46%,
+        #131b26 46%,
+        #131b26 54%,
+        #ffffff 54%,
+        #ffffff 100%
+    );
+    position: relative;
+    display: inline-block;
+    animation: pokeball-spin 0.9s linear infinite;
+}
+
+/* Global full-screen overlay for form submissions and deletions */
+.global-loader-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background-color: rgba(19, 27, 38, 0.78);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    z-index: 9999;
+}
+
+.pokeball-spinner::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 14px;
+    height: 14px;
+    background-color: #ffffff;
+    border: 3px solid #131b26;
+    border-radius: 50%;
+    transform: translate(-50%, -50%);
+}
+
+/* Smaller variant for buttons and inline actions */
+.pokeball-spinner-sm {
+    width: 20px;
+    height: 20px;
+    border-width: 2px;
+}
+
+.pokeball-spinner-sm::after {
+    width: 7px;
+    height: 7px;
+    border-width: 2px;
+}
+
+@keyframes pokeball-spin {
+    from {
+        transform: rotate(0deg);
+    }
+    to {
+        transform: rotate(360deg);
+    }
+}
