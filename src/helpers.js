@@ -43,3 +43,26 @@ export function parsePokemonFormData(req, existingPokemon) {
         abilities: existingPokemon?.abilities || []
     };
 }
+
+// ----------------------------------------------------------------------------
+// FORM DATA EXTRACTION HELPER FOR ABILITIES / MOVES
+// ----------------------------------------------------------------------------
+export function parseAbilityFormData(req, existingAbility) {
+    let selectedType = POKEMON_TYPES[req.body.type?.toLowerCase()];
+
+    return {
+        id: existingAbility?.id || req.body.id || String(Date.now()),
+        name: req.body.name,
+        type: req.body.type,
+        typeLabel: selectedType?.label || existingAbility?.typeLabel || req.body.type,
+        typeIcon: selectedType?.icon || existingAbility?.typeIcon || '',
+        category: req.body.category,
+        power: Number(req.body.power),
+        accuracy: Number(req.body.accuracy),
+        pp: Number(req.body.pp),
+        description: req.body.description,
+        iconClass: existingAbility?.iconClass || 'fa-solid fa-bolt text-warning',
+        image: req.file ? req.file.filename : (existingAbility?.image || 'abilities.svg'),
+        imageUploaded: req.file ? true : (existingAbility?.imageUploaded || false)
+    };
+}

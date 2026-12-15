@@ -56,7 +56,7 @@ import multer from 'multer';
 import { POKEMON_GENERATIONS, POKEMON_TYPES } from './constants.js';
 import { pokemons, initDb } from './db.js';
 import { validatePokemon, validateAbility } from './validators.js';
-import { renderError, parsePokemonFormData } from './helpers.js';
+import { renderError, parsePokemonFormData, parseAbilityFormData } from './helpers.js';
 
 /**
 - Multer middleware instance to store uploaded artwork into './uploads/' directory
@@ -322,72 +322,101 @@ router.post('/NewPokemon', upload.single('image'), async (req, res) => {
 });
 
 // ============================================================================
-// 14. ROUTE: CREATE NEW ABILITY / MOVE (Rubric Items 15, 20)
+// 14. SHARED HANDLER & ROUTES: CREATE AND EDIT ABILITY / MOVE (Rubric Items 15, 18, 20)
 // ============================================================================
 /**
-- POST /NewAbility
-- Handles adding a new move to an existing Pokémon:
-- 1. Parses move attributes and optional uploaded image.
-- 2. Validates fields using validateAbility().
-- 3. On error: renders error page with HTTP status 400.
-- 4. On success: pushes the new move object to the 'abilities' array using MongoDB $push operator.
-- 5. Renders confirmation page.
+ * Shared handler for creating (isEdit = false) and updating (isEdit = true) a move.
  */
-router.post('/NewAbility', upload.single('image'), async (req, res) => {
-    let pokemonId = Number(req.body.pokemon_id);
+async function saveAbility(req, res, isEdit) {
+    let pokemonId = Number(isEdit ? req.params.pokemon_id : req.body.pokemon_id);
+    let abilityId = isEdit ? req.params.ability_id : null;
+    let formPath = isEdit ? `/ability/${pokemonId}/${abilityId}/edit` : `/pokemon/${pokemonId}`;
+    let formName = isEdit
+        ? `Formulario: Editar Movimiento (${formPath})`
+        : `Formulario: Crear Movimiento (${formPath})`;
 
-    let selectedType = POKEMON_TYPES[req.body.type?.toLowerCase()];
-    let ability = {
-        id: req.body.id || String(Date.now()), // Unique identifier for the move
-        name: req.body.name,
-        type: req.body.type,
-        typeLabel: selectedType?.label || req.body.type,
-        typeIcon: selectedType?.icon || '',
-        category: req.body.category,
-        power: Number(req.body.power),
-        accuracy: Number(req.body.accuracy),
-        pp: Number(req.body.pp),
-        description: req.body.description,
-        iconClass: 'fa-solid fa-bolt text-warning',
-        image: req.file?.filename || 'abilities.svg',
-        imageUploaded: Boolean(req.file)
-    };
+    let pokemon = null;
+    let originalAbility = null;
 
-    let errors = await validateAbility(pokemonId, ability);
+    if (isEdit) {
+        pokemon = await pokemons.findOne({ pokedexNumber: pokemonId });
+
+        if (!pokemon) {
+            return renderError(res, 404, {
+                formName,
+                title: 'Pokémon no encontrado',
+                errorType: 'Recurso No Encontrado (HTTP 404)',
+                message: 'No se puede editar el movimiento porque el Pokémon no existe.',
+                errors: ['El Pokémon solicitado no existe'],
+                actionUrl: '/',
+                actionText: 'Volver a la Pokédex'
+            });
+        }
+
+        originalAbility = pokemon.abilities.find(
+            ability => String(ability.id) === abilityId
+        );
+
+        if (!originalAbility) {
+            return renderError(res, 404, {
+                formName,
+                title: 'Movimiento no encontrado',
+                errorType: 'Recurso No Encontrado (HTTP 404)',
+                message: 'El movimiento que intentas editar no existe en este Pokémon.',
+                errors: ['El movimiento no existe'],
+                actionUrl: `/pokemon/${pokemonId}`,
+                actionText: 'Volver a la ficha del Pokémon'
+            });
+        }
+    }
+
+    let ability = parseAbilityFormData(req, originalAbility);
+    let errors = await validateAbility(pokemonId, ability, abilityId);
 
     if (errors.length > 0) {
-        console.log("Errores:", errors);
+        console.log('Errors:', errors);
         return renderError(res, 400, {
-            formName: `Formulario: Crear Movimiento (/pokemon/${pokemonId})`,
-            title: 'Error al añadir el movimiento',
+            formName,
+            title: isEdit ? 'Error al actualizar el movimiento' : 'Error al añadir el movimiento',
             errorType: 'Error de Validación (HTTP 400)',
-            message: 'No se pudo añadir el movimiento debido a los siguientes errores:',
+            message: isEdit
+                ? 'No se pudieron guardar los cambios del movimiento debido a los siguientes errores:'
+                : 'No se pudo añadir el movimiento debido a los siguientes errores:',
             errors,
-            actionUrl: Number.isFinite(pokemonId) ? `/pokemon/${pokemonId}` : '/',
-            actionText: Number.isFinite(pokemonId) ? 'Volver a la ficha del Pokémon' : 'Volver a la Pokédex'
+            actionUrl: Number.isFinite(pokemonId) ? formPath : '/',
+            actionText: isEdit
+                ? 'Volver a editar el movimiento'
+                : (Number.isFinite(pokemonId) ? 'Volver a la ficha del Pokémon' : 'Volver a la Pokédex')
         });
     }
 
-    // Push new move into the Pokémon document's abilities array using MongoDB $push
-    await pokemons.updateOne(
-        { pokedexNumber: pokemonId },
-        { $push: { abilities: ability } }
-    );
+    if (isEdit) {
+        await pokemons.updateOne(
+            { pokedexNumber: pokemonId, 'abilities.id': originalAbility.id },
+            { $set: { 'abilities.$': ability } }
+        );
+    } else {
+        await pokemons.updateOne(
+            { pokedexNumber: pokemonId },
+            { $push: { abilities: ability } }
+        );
+    }
 
-    let pokemon = await pokemons.findOne({
-        pokedexNumber: pokemonId
-    });
+    pokemon = await pokemons.findOne({ pokedexNumber: pokemonId });
 
-    // Render reusable confirmation page
     res.render('confirmation', {
-        pageTitle: 'Movimiento Añadido',
-        title: '¡Movimiento añadido con éxito!',
-        message: `El movimiento "${ability.name}" ha sido añadido correctamente a la ficha de ${pokemon ? pokemon.name : 'Pokémon'}.`,
+        pageTitle: isEdit ? 'Movimiento Actualizado' : 'Movimiento Añadido',
+        title: isEdit ? '¡Movimiento actualizado con éxito!' : '¡Movimiento añadido con éxito!',
+        message: isEdit
+            ? `El movimiento "${ability.name}" ha sido actualizado correctamente en la ficha de ${pokemon ? pokemon.name : 'Pokémon'}.`
+            : `El movimiento "${ability.name}" ha sido añadido correctamente a la ficha de ${pokemon ? pokemon.name : 'Pokémon'}.`,
         actionUrl: `/pokemon/${pokemonId}`,
         actionText: 'Volver a la ficha del Pokémon',
         pokemon
     });
-});
+}
+
+router.post('/NewAbility', upload.single('image'), (req, res) => saveAbility(req, res, false));
 
 // ============================================================================
 // 15. ROUTE: EDIT POKÉMON (Rubric Items 13, 20, 29)
@@ -460,119 +489,7 @@ router.post('/EditPokemon/:id', upload.single('image'), async (req, res) => {
 // ============================================================================
 // 16. ROUTE: EDIT ABILITY / MOVE (Rubric Items 18, 20)
 // ============================================================================
-/**
-- POST /EditAbility/:pokemon_id/:ability_id
-- Handles updating an existing move within a Pokémon's embedded abilities array:
-- 1. Finds parent Pokémon and targets the specific move by ID.
-- 2. Re-validates updated statistics.
-- 3. Uses MongoDB positional operator '$' (abilities.$) with $set to update the specific element.
-- 4. Renders confirmation page.
- */
-router.post('/EditAbility/:pokemon_id/:ability_id', upload.single('image'), async (req, res) => {
-    let pokemonId = Number(req.params.pokemon_id);
-    let abilityId = req.params.ability_id;
-
-    // Retrieve parent Pokémon
-    let pokemon = await pokemons.findOne({
-        pokedexNumber: pokemonId
-    });
-
-    if (!pokemon) {
-        return renderError(res, 404, {
-            formName: `Formulario: Editar Movimiento (/ability/${pokemonId}/${abilityId}/edit)`,
-            title: 'Pokémon no encontrado',
-            errorType: 'Recurso No Encontrado (HTTP 404)',
-            message: 'No se puede editar el movimiento porque el Pokémon no existe.',
-            errors: ['El Pokémon solicitado no existe'],
-            actionUrl: '/',
-            actionText: 'Volver a la Pokédex'
-        });
-    }
-
-    // Locate the original ability within the parent's abilities array
-    let originalAbility = pokemon.abilities.find(
-        ability => String(ability.id) === abilityId
-    );
-
-    if (!originalAbility) {
-        return renderError(res, 404, {
-            formName: `Formulario: Editar Movimiento (/ability/${pokemonId}/${abilityId}/edit)`,
-            title: 'Movimiento no encontrado',
-            errorType: 'Recurso No Encontrado (HTTP 404)',
-            message: 'El movimiento que intentas editar no existe en este Pokémon.',
-            errors: ['El movimiento no existe'],
-            actionUrl: `/pokemon/${pokemonId}`,
-            actionText: 'Volver a la ficha del Pokémon'
-        });
-    }
-
-    // Build the updated ability object, preserving existing image if none was uploaded
-    let selectedType = POKEMON_TYPES[req.body.type?.toLowerCase()];
-    let editAbility = {
-        id: originalAbility.id,
-        name: req.body.name,
-        type: req.body.type,
-        typeLabel: selectedType?.label || originalAbility.typeLabel,
-        typeIcon: selectedType?.icon || originalAbility.typeIcon,
-        category: req.body.category,
-        power: Number(req.body.power),
-        accuracy: Number(req.body.accuracy),
-        pp: Number(req.body.pp),
-        description: req.body.description,
-        iconClass: originalAbility.iconClass,
-        image: req.file ? req.file.filename : originalAbility.image,
-        imageUploaded: req.file
-            ? true
-            : (originalAbility.imageUploaded || false)
-    };
-
-    // Validate updated ability attributes
-    let errors = await validateAbility(
-        pokemonId,
-        editAbility,
-        abilityId
-    );
-
-    if (errors.length > 0) {
-        console.log("Errores:", errors);
-        return renderError(res, 400, {
-            formName: `Formulario: Editar Movimiento (/ability/${pokemonId}/${abilityId}/edit)`,
-            title: 'Error al actualizar el movimiento',
-            errorType: 'Error de Validación (HTTP 400)',
-            message: 'No se pudieron guardar los cambios del movimiento debido a los siguientes errores:',
-            errors,
-            actionUrl: `/ability/${pokemonId}/${abilityId}/edit`,
-            actionText: 'Volver a editar el movimiento'
-        });
-    }
-
-    // Update the matched ability inside the array using MongoDB positional operator '$'
-    await pokemons.updateOne(
-        {
-            pokedexNumber: pokemonId,
-            "abilities.id": originalAbility.id
-        },
-        {
-            $set: {
-                "abilities.$": editAbility
-            }
-        }
-    );
-
-    pokemon = await pokemons.findOne({
-        pokedexNumber: pokemonId
-    });
-
-    // Render reusable confirmation page
-    res.render('confirmation', {
-        pageTitle: 'Movimiento Actualizado',
-        title: '¡Movimiento actualizado con éxito!',
-        message: `El movimiento "${editAbility.name}" ha sido actualizado correctamente en la ficha de ${pokemon ? pokemon.name : 'Pokémon'}.`,
-        actionUrl: `/pokemon/${pokemonId}`,
-        actionText: 'Volver a la ficha del Pokémon',
-        pokemon
-    });
-});
+router.post('/EditAbility/:pokemon_id/:ability_id', upload.single('image'), (req, res) => saveAbility(req, res, true));
 
 // ============================================================================
 // 17. ROUTE: LOAD POKÉMON EDIT FORM (Rubric Items 12, 29)
