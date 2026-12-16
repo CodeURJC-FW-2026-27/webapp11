@@ -54,19 +54,7 @@
     </div>
 
     <!-- Row 5: Optional Image Upload -->
-    <div class="mb-3">
-        <label for="ability-image" class="form-label">
-            <strong>{{#isEdit}}Imagen del movimiento (opcional, mantiene la actual si no subes ninguna):{{/isEdit}}{{^isEdit}}Imagen del movimiento:{{/isEdit}}</strong>
-        </label>
-        {{#isEdit}}
-        {{#ability.image}}
-        <div class="mb-2">
-            <img src="/uploads/{{ability.image}}" alt="{{ability.name}}" width="50" height="50" class="rounded border p-1 bg-white">
-        </div>
-        {{/ability.image}}
-        {{/isEdit}}
-        <input type="file" id="ability-image" name="image" class="form-control" accept="image/*">
-    </div>
+    {{>image-upload}}
 
     <!-- Form Action Control Buttons -->
     <div class="d-flex justify-content-center gap-2 mt-4">

@@ -1,0 +1,26 @@
+<div class="mb-3 position-relative image-upload-group" data-image-upload data-required="{{imageUpload.required}}">
+    <label for="{{imageUpload.inputId}}" class="form-label">
+        <strong>{{imageUpload.label}}</strong>
+    </label>
+
+    <input type="hidden" name="removeImage" value="false" data-remove-image-input>
+
+    <div class="image-dropzone" data-image-dropzone>
+        <div class="image-preview-container {{^imageUpload.hasInitialImage}}d-none{{/imageUpload.hasInitialImage}}" data-image-preview-container>
+            <img src="{{{imageUpload.initialImageUrl}}}" alt="{{imageUpload.initialImageAlt}}" class="image-preview-img rounded border p-1 bg-white" data-image-preview>
+            <div class="mt-2">
+                <button type="button" class="btn btn-sm btn-danger" data-remove-image-btn>
+                    <i class="fa-solid fa-trash me-1"></i> Eliminar imagen
+                </button>
+            </div>
+        </div>
+
+        <div class="image-dropzone-prompt {{#imageUpload.hasInitialImage}}d-none{{/imageUpload.hasInitialImage}}" data-image-prompt>
+            <i class="fa-solid fa-cloud-arrow-up fs-2 mb-2 text-primary"></i>
+            <p class="mb-1 fw-bold text-dark">Arrastra una imagen aquí o haz clic para seleccionarla</p>
+            <p class="mb-0 small text-secondary">Formatos permitidos: PNG, JPG</p>
+        </div>
+    </div>
+
+    <input type="file" id="{{imageUpload.inputId}}" name="image" class="visually-hidden" accept="image/*" {{#imageUpload.needsFileOnLoad}}required{{/imageUpload.needsFileOnLoad}} data-image-input>
+</div>

@@ -56,7 +56,13 @@ import multer from 'multer';
 import { POKEMON_GENERATIONS, POKEMON_TYPES } from './constants.js';
 import { pokemons, initDb } from './db.js';
 import { validatePokemon, validateAbility } from './validators.js';
-import { renderError, parsePokemonFormData, parseAbilityFormData } from './helpers.js';
+import {
+    renderError,
+    parsePokemonFormData,
+    parseAbilityFormData,
+    buildImageUploadContext,
+    deleteCustomUploadedImage
+} from './helpers.js';
 
 /**
 - Multer middleware instance to store uploaded artwork into './uploads/' directory
@@ -242,7 +248,11 @@ router.get('/pokemon/:id', async (req, res) => {
         pokemon: pokemon,
         types: types,
         isEdit: false,
-        formAction: '/NewAbility'
+        formAction: '/NewAbility',
+        imageUpload: buildImageUploadContext({
+            inputId: 'ability-image',
+            label: 'Imagen del movimiento:'
+        })
     });
 });
 
@@ -273,7 +283,12 @@ router.get('/pokemon-form', (req, res) => {
         isEdit: false,
         formAction: '/NewPokemon',
         types,
-        generations
+        generations,
+        imageUpload: buildImageUploadContext({
+            inputId: 'pokemon-image',
+            label: 'Imagen:',
+            required: true
+        })
     });
 });
 
@@ -395,6 +410,10 @@ async function saveAbility(req, res, isEdit) {
             { pokedexNumber: pokemonId, 'abilities.id': originalAbility.id },
             { $set: { 'abilities.$': ability } }
         );
+
+        if (originalAbility.imageUploaded && originalAbility.image !== ability.image) {
+            deleteCustomUploadedImage(originalAbility.image);
+        }
     } else {
         await pokemons.updateOne(
             { pokedexNumber: pokemonId },
@@ -475,6 +494,10 @@ router.post('/EditPokemon/:id', upload.single('image'), async (req, res) => {
         { $set: editPokemon }
     );
 
+    if (pokemon.image !== editPokemon.image) {
+        deleteCustomUploadedImage(pokemon.image);
+    }
+
     // Render reusable confirmation page
     res.render('confirmation', {
         pageTitle: 'Pokémon Actualizado',
@@ -539,7 +562,14 @@ router.get('/pokemon/:id/edit', async (req, res) => {
         isEdit: true,
         formAction: `/EditPokemon/${pokemonId}`,
         types,
-        generations
+        generations,
+        imageUpload: buildImageUploadContext({
+            inputId: 'pokemon-image',
+            label: 'Imagen (opcional, mantiene la actual si no subes ninguna):',
+            required: true,
+            imageFilename: pokemon.image,
+            imageAlt: pokemon.name
+        })
     });
 });
 
@@ -602,7 +632,13 @@ router.get('/ability/:pokemon_id/:ability_id/edit', async (req, res) => {
         ability,
         isEdit: true,
         formAction: `/EditAbility/${pokemonId}/${abilityId}`,
-        types
+        types,
+        imageUpload: buildImageUploadContext({
+            inputId: 'ability-image',
+            label: 'Imagen del movimiento:',
+            imageFilename: ability.imageUploaded ? ability.image : '',
+            imageAlt: ability.name
+        })
     });
 });
 
