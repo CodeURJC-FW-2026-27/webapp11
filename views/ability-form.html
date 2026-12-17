@@ -8,6 +8,7 @@
         <div class="col-md-6 mb-3">
             <label for="ability-name" class="form-label"><strong>Nombre:</strong></label>
             <input type="text" id="ability-name" name="name" class="form-control" placeholder="Nombre del movimiento" value="{{ability.name}}" required>
+            <div class="invalid-feedback">Escribe el nombre del movimiento.</div>
         </div>
 
         <div class="col-md-6 mb-3">
@@ -18,6 +19,7 @@
                 <option value="{{value}}" {{#selected}}selected{{/selected}}>{{label}}</option>
                 {{/types}}
             </select>
+            <div class="invalid-feedback">Selecciona un tipo.</div>
         </div>
     </div>
 
@@ -26,11 +28,13 @@
         <div class="col-md-6 mb-3">
             <label for="ability-category" class="form-label"><strong>Categoría:</strong></label>
             <input type="text" id="ability-category" name="category" class="form-control" placeholder="Categoría del movimiento" value="{{ability.category}}" required>
+            <div class="invalid-feedback">Escribe la categoría del movimiento.</div>
         </div>
 
         <div class="col-md-6 mb-3">
             <label for="ability-power" class="form-label"><strong>Poder:</strong></label>
             <input type="number" id="ability-power" name="power" class="form-control" min="0" max="5050" placeholder="Poder del movimiento (0-5050)" value="{{ability.power}}" required>
+            <div class="invalid-feedback">Introduce un poder entero entre 0 y 5050.</div>
         </div>
     </div>
 
@@ -39,11 +43,13 @@
         <div class="col-md-6 mb-3">
             <label for="ability-accuracy" class="form-label"><strong>Precisión:</strong></label>
             <input type="number" id="ability-accuracy" name="accuracy" class="form-control" min="30" max="100" placeholder="Precisión del movimiento (30-100)" value="{{ability.accuracy}}" required>
+            <div class="invalid-feedback">Introduce una precisión entera entre 30 y 100.</div>
         </div>
 
         <div class="col-md-6 mb-3">
             <label for="ability-pp" class="form-label"><strong>Número de movimientos (PP):</strong></label>
             <input type="number" id="ability-pp" name="pp" class="form-control" min="1" max="160" placeholder="Número de movimientos (1-160)" value="{{ability.pp}}" required>
+            <div class="invalid-feedback">Introduce un número entero de PP entre 1 y 160.</div>
         </div>
     </div>
 
@@ -51,6 +57,7 @@
     <div class="mb-3">
         <label for="ability-description" class="form-label"><strong>Descripción:</strong></label>
         <textarea id="ability-description" name="description" class="form-control" rows="3" placeholder="Descripción del movimiento" required>{{ability.description}}</textarea>
+        <div class="invalid-feedback">Escribe la descripción del movimiento.</div>
     </div>
 
     <!-- Row 5: Optional Image Upload -->
