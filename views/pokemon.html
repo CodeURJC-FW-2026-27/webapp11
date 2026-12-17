@@ -85,13 +85,22 @@
     </div>
 </div>
 
-<dialog id="ability-error-dialog" class="border-0 rounded shadow p-4" aria-labelledby="ability-error-title">
-    <h2 id="ability-error-title" class="h5 text-danger">Error al guardar el movimiento</h2>
-    <ul id="ability-errors"></ul>
-    <form method="dialog" class="text-end">
-        <button type="submit" class="btn btn-primary">Cerrar</button>
-    </form>
-</dialog>
+<div class="modal fade" id="ability-error-modal" tabindex="-1" aria-labelledby="ability-error-title" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 id="ability-error-title" class="modal-title fs-5 text-danger">Error al guardar el movimiento</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+            <div class="modal-body">
+                <ul id="ability-errors" class="mb-0"></ul>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-primary" data-bs-dismiss="modal">Cerrar</button>
+            </div>
+        </div>
+    </div>
+</div>
 
-<script src="/js/ability-validation.js"></script>
+<script src="/js/ability-validation.js" defer></script>
 {{>footer}}

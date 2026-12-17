@@ -14,7 +14,12 @@ function showAbilityErrors(errors) {
         item.textContent = error;
         list.appendChild(item);
     }
-    document.getElementById('ability-error-dialog').showModal();
+    if (window.bootstrap) {
+        const modal = document.getElementById('ability-error-modal');
+        bootstrap.Modal.getOrCreateInstance(modal).show();
+    } else {
+        abilityStatus.textContent = errors.join(' ');
+    }
 }
 
 abilityName.addEventListener('input', () => {
