@@ -26,4 +26,7 @@
     {{#imageUpload.needsFileOnLoad}}
     <div class="invalid-feedback">Selecciona una imagen PNG o JPG.</div>
     {{/imageUpload.needsFileOnLoad}}
+    {{^imageUpload.required}}
+    <div class="invalid-feedback">La imagen del movimiento debe ser PNG o JPG.</div>
+    {{/imageUpload.required}}
 </div>
