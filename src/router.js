@@ -362,6 +362,7 @@ router.post('/NewPokemon', upload.single('image'), async (req, res) => {
  * Shared handler for creating (isEdit = false) and updating (isEdit = true) a move.
  */
 async function saveAbility(req, res, isEdit) {
+    const wantsJson = !isEdit && req.accepts(['html', 'json']) === 'json';
     let pokemonId = Number(isEdit ? req.params.pokemon_id : req.body.pokemon_id);
     let abilityId = isEdit ? req.params.ability_id : null;
     let formPath = isEdit ? `/ability/${pokemonId}/${abilityId}/edit` : `/pokemon/${pokemonId}`;
@@ -408,6 +409,7 @@ async function saveAbility(req, res, isEdit) {
     let errors = await validateAbility(pokemonId, ability, abilityId);
 
     if (errors.length > 0) {
+        if (wantsJson) return res.status(400).json({ errors });
         console.log('Errors:', errors);
         return renderError(res, 400, {
             formName,
@@ -434,10 +436,16 @@ async function saveAbility(req, res, isEdit) {
             deleteCustomUploadedImage(originalAbility.image);
         }
     } else {
-        await pokemons.updateOne(
+        const result = await pokemons.updateOne(
             { pokedexNumber: pokemonId },
             { $push: { abilities: ability } }
         );
+        if (wantsJson) {
+            if (!result.matchedCount) {
+                return res.status(404).json({ errors: ['El Pokémon no existe.'] });
+            }
+            return res.status(201).json({ ability });
+        }
     }
 
     pokemon = await pokemons.findOne({ pokedexNumber: pokemonId });

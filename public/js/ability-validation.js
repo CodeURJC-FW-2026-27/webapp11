@@ -3,7 +3,8 @@ const abilityForm = document.getElementById('ability-form');
 const abilityName = document.getElementById('ability-name');
 const nameFeedback = document.getElementById('ability-name-error');
 const defaultFeedback = nameFeedback.textContent;
-let checkingName = false;
+const abilityStatus = document.getElementById('ability-status');
+let submitting = false;
 
 abilityName.addEventListener('input', () => {
     nameFeedback.textContent = defaultFeedback;
@@ -42,7 +43,8 @@ abilityForm.querySelector('[data-remove-image-btn]').addEventListener('click', (
 
 abilityForm.addEventListener('submit', async (event) => {
     event.preventDefault();
-    if (checkingName) return;
+    if (submitting) return;
+    abilityStatus.textContent = '';
 
     nameFeedback.textContent = defaultFeedback;
     for (const field of textFields) {
@@ -57,7 +59,7 @@ abilityForm.addEventListener('submit', async (event) => {
 
     const pokemonId = abilityForm.elements.pokemon_id.value;
     const name = abilityName.value.trim();
-    checkingName = true;
+    submitting = true;
     showLoader('Comprobando movimiento...');
     try {
         const response = await fetch('/api/pokemons/' + pokemonId +
@@ -75,13 +77,33 @@ abilityForm.addEventListener('submit', async (event) => {
         nameFeedback.textContent = 'No se pudo comprobar el nombre. Vuelve a intentarlo.';
         abilityName.setCustomValidity(nameFeedback.textContent);
     } finally {
-        checkingName = false;
         hideLoader();
+        submitting = false;
     }
 
     abilityForm.classList.add('was-validated');
-    if (abilityForm.checkValidity()) {
-        abilityForm.submit();
+    if (!abilityForm.checkValidity()) return;
+
+    submitting = true;
+    showLoader('Guardando movimiento...');
+    try {
+        const response = await fetch(abilityForm.action, {
+            method: 'POST',
+            headers: { Accept: 'application/json' },
+            body: new FormData(abilityForm)
+        });
+        const result = await response.json();
+        if (!response.ok) {
+            abilityStatus.textContent = result.errors.join(' ');
+            return;
+        }
+
+        abilityStatus.textContent = 'Movimiento añadido: ' + result.ability.name;
+    } catch (error) {
+        abilityStatus.textContent = 'No se pudo confirmar si se guardó el movimiento.';
+    } finally {
+        submitting = false;
+        hideLoader();
     }
 });
 
