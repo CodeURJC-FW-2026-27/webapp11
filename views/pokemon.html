@@ -149,5 +149,13 @@
     </div>
 </div>
 
+<dialog id="ability-error-dialog" class="border-0 rounded shadow p-4" aria-labelledby="ability-error-title">
+    <h2 id="ability-error-title" class="h5 text-danger">Error al guardar el movimiento</h2>
+    <ul id="ability-errors"></ul>
+    <form method="dialog" class="text-end">
+        <button type="submit" class="btn btn-primary">Cerrar</button>
+    </form>
+</dialog>
+
 <script src="/js/ability-validation.js"></script>
 {{>footer}}

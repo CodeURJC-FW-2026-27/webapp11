@@ -6,6 +6,17 @@ const defaultFeedback = nameFeedback.textContent;
 const abilityStatus = document.getElementById('ability-status');
 let submitting = false;
 
+function showAbilityErrors(errors) {
+    const list = document.getElementById('ability-errors');
+    list.textContent = '';
+    for (const error of errors) {
+        const item = document.createElement('li');
+        item.textContent = error;
+        list.appendChild(item);
+    }
+    document.getElementById('ability-error-dialog').showModal();
+}
+
 abilityName.addEventListener('input', () => {
     nameFeedback.textContent = defaultFeedback;
 });
@@ -94,13 +105,13 @@ abilityForm.addEventListener('submit', async (event) => {
         });
         const result = await response.json();
         if (!response.ok) {
-            abilityStatus.textContent = result.errors.join(' ');
+            showAbilityErrors(result.errors);
             return;
         }
 
         abilityStatus.textContent = 'Movimiento añadido: ' + result.ability.name;
     } catch (error) {
-        abilityStatus.textContent = 'No se pudo confirmar si se guardó el movimiento.';
+        showAbilityErrors(['No se pudo confirmar si se guardó el movimiento.']);
     } finally {
         submitting = false;
         hideLoader();
