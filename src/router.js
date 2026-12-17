@@ -264,7 +264,11 @@ router.get('/pokemon/:id', async (req, res) => {
 - Renders the form to register a new Pokémon.
 - Reuses the 'pokemon-form.html' view with isEdit: false (Rubric Item 29).
  */
-router.get('/pokemon-form', (req, res) => {
+router.get('/pokemon-form', async (req, res) => {
+    const existingPokemons = await pokemons.find({}, {
+        projection: { _id: 0, name: 1, pokedexNumber: 1 }
+    }).toArray();
+
     const types = Object.entries(POKEMON_TYPES).map(([value, info]) => ({
         value,
         label: info.label,
@@ -282,6 +286,7 @@ router.get('/pokemon-form', (req, res) => {
         isNew: true,
         isEdit: false,
         formAction: '/NewPokemon',
+        existingPokemons,
         types,
         generations,
         imageUpload: buildImageUploadContext({

@@ -11,19 +11,24 @@
                     {{#isEdit}}Editar Pokémon{{/isEdit}}{{^isEdit}}Crear Nuevo Pokémon{{/isEdit}}
                 </h2>
                 
+                {{#existingPokemons}}
+                <input type="hidden" class="existing-name" value="{{name}}">
+                <input type="hidden" class="existing-number" value="{{pokedexNumber}}">
+                {{/existingPokemons}}
+
                 <form action="{{formAction}}" method="POST" enctype="multipart/form-data" id="pokemon-form">
                     <!-- Row 1: Name & Pokedex Number -->
                     <div class="row">
                         <div class="col-md-6 mb-3">
                             <label for="pokemon-name" class="form-label"><strong>Nombre:</strong></label>
                             <input type="text" id="pokemon-name" name="name" class="form-control" placeholder="Ej. Pikachu" value="{{pokemon.name}}" required pattern="^[A-ZÁÉÍÓÚÑ].*" title="El nombre del Pokémon debe comenzar por mayúscula">
-                            <div class="invalid-feedback">Escribe un nombre que empiece por mayúscula.</div>
+                            <div id="name-error" class="invalid-feedback">Escribe un nombre que empiece por mayúscula.</div>
                         </div>
 
                         <div class="col-md-6 mb-3">
                             <label for="pokedex-number" class="form-label"><strong>Número de la Pokédex:</strong></label>
                             <input type="number" id="pokedex-number" name="pokedexNumber" class="form-control" min="1" placeholder="Ej. 25" value="{{pokemon.pokedexNumber}}" required>
-                            <div class="invalid-feedback">Introduce un número entero mayor que cero.</div>
+                            <div id="number-error" class="invalid-feedback">Introduce un número entero mayor que cero.</div>
                         </div>
                     </div>
 
