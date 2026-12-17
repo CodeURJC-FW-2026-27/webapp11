@@ -690,19 +690,61 @@ router.get('/ability/:pokemon_id/:ability_id/edit', async (req, res) => {
 - 3. Renders confirmation page redirecting back to main Pokédex grid.
  */
 router.post('/pokemon/:id/delete', async (req, res) => {
-    const id = parseInt(req.params.id);
-    
-    // Delete document matching the pokedexNumber
-    await pokemons.deleteOne({ pokedexNumber: id });
-    
-    // Render reusable confirmation page
-    res.render('confirmation', { 
-        pageTitle: 'Pokémon Eliminado',
-        title: '¡Pokémon eliminado con éxito!',
-        message: 'El Pokémon ha sido eliminado correctamente de la base de datos.',
-        actionUrl: '/',
-        actionText: 'Volver a la Pokédex'
-     });
+    try {
+        const id = Number(req.params.id);
+
+        if (!Number.isInteger(id) || id <= 0) {
+            return renderError(res, 400, {
+                formName: `Borrar Pokémon (/pokemon/${req.params.id})`,
+                title: 'Identificador inválido',
+                errorType: 'Error de Validación (HTTP 400)',
+                message: 'El número de Pokédex indicado no es válido.',
+                errors: ['El número de Pokédex indicado no es válido.'],
+                actionUrl: '/',
+                actionText: 'Volver a la Pokédex'
+            });
+        }
+
+        // Delete document matching the pokedexNumber
+        const pokemon = await pokemons.findOneAndDelete({ pokedexNumber: id });
+
+        if (!pokemon) {
+            return renderError(res, 404, {
+                formName: `Borrar Pokémon (/pokemon/${id})`,
+                title: 'Pokémon no encontrado',
+                errorType: 'Recurso No Encontrado (HTTP 404)',
+                message: 'El Pokémon que intentas eliminar no existe en la base de datos.',
+                errors: ['El Pokémon solicitado no existe.'],
+                actionUrl: '/',
+                actionText: 'Volver a la Pokédex'
+            });
+        }
+
+        deleteCustomUploadedImage(pokemon.image);
+        for (const ability of pokemon.abilities || []) {
+            if (ability.imageUploaded) {
+                deleteCustomUploadedImage(ability.image);
+            }
+        }
+
+        if (req.accepts(['html', 'json']) === 'json') {
+            return res.json({ deleted: true });
+        }
+
+        res.redirect('/');
+
+    } catch (error) {
+        console.error('Error deleting pokemon:', error);
+        return renderError(res, 500, {
+            formName: `Borrar Pokémon (/pokemon/${req.params.id})`,
+            title: 'Error interno del servidor',
+            errorType: 'Error Interno del Servidor (HTTP 500)',
+            message: 'Ocurrió un error al eliminar el Pokémon de la base de datos.',
+            errors: ['No se pudo eliminar el Pokémon en el servidor.'],
+            actionUrl: `/pokemon/${req.params.id}`,
+            actionText: 'Volver al Pokémon'
+        });
+    }
 });
 
 // ============================================================================

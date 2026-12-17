@@ -31,11 +31,9 @@
 
                 <!-- Action Buttons -->
                 <div class="d-flex flex-wrap justify-content-center gap-2 mt-4">
-                    <form action="/pokemon/{{pokemon.pokedexNumber}}/delete" method="POST" class="d-inline" onsubmit="return confirm('¿Estás seguro de que deseas eliminar este Pokémon?');">
-                        <button type="submit" class="btn btn-primary">
-                            <i class="fa-solid fa-trash me-1"></i> Borrar
-                        </button>
-                    </form>
+                    <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#delete-pokemon-modal">
+                        <i class="fa-solid fa-trash me-1"></i> Borrar
+                    </button>
                     <a href="/pokemon/{{pokemon.pokedexNumber}}/edit" class="btn btn-primary" role="button">
                         <i class="fa-solid fa-pen-to-square me-1"></i> Editar
                     </a>
@@ -102,5 +100,45 @@
     </div>
 </div>
 
+<!-- Delete Pokémon Confirmation Modal -->
+<div class="modal fade" id="delete-pokemon-modal" tabindex="-1" aria-labelledby="delete-pokemon-modal-label" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title text-dark" id="delete-pokemon-modal-label">Confirmar borrado</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+            <div class="modal-body text-dark">
+                ¿Estás seguro de que deseas eliminar a <strong>{{pokemon.name}}</strong>?
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                <button type="button" class="btn btn-danger" id="confirm-delete-pokemon-btn" data-delete-url="/pokemon/{{pokemon.pokedexNumber}}/delete">
+                    <i class="fa-solid fa-trash me-1"></i> Borrar
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Delete Pokémon Error Modal -->
+<div class="modal fade" id="delete-pokemon-error-modal" tabindex="-1" aria-labelledby="delete-pokemon-error-label" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title text-danger" id="delete-pokemon-error-label">Error al borrar el Pokémon</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+            <div class="modal-body text-dark">
+                <ul id="delete-pokemon-errors" class="mb-0"></ul>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-primary" data-bs-dismiss="modal">Cerrar</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="/js/pokemon-delete.js"></script>
 <script src="/js/ability-validation.js" defer></script>
 {{>footer}}
