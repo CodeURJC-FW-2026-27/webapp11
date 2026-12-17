@@ -47,7 +47,26 @@ function validateDescription() {
 
 description.addEventListener('input', validateDescription);
 
+const pokemonImage = document.getElementById('pokemon-image');
+
+function validateImage() {
+    const file = pokemonImage.files[0];
+    if (file && file.type !== 'image/png' && file.type !== 'image/jpeg') {
+        pokemonImage.setCustomValidity('Selecciona una imagen PNG o JPG.');
+    } else {
+        pokemonImage.setCustomValidity('');
+    }
+}
+
+// El componente de subida actualiza el archivo antes de que el evento llegue al formulario.
+pokemonForm.addEventListener('change', validateImage);
+pokemonForm.addEventListener('drop', validateImage);
+pokemonForm.querySelector('[data-remove-image-btn]').addEventListener('click', () => {
+    pokemonImage.setCustomValidity('');
+});
+
 pokemonForm.addEventListener('submit', (event) => {
+    validateImage();
     validateName();
     validateNumber();
     validateDescription();
