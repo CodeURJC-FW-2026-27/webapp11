@@ -4,7 +4,6 @@ pokemonForm.addEventListener('submit', (event) => {
     if (!pokemonForm.checkValidity()) {
         event.preventDefault();
         pokemonForm.classList.add('was-validated');
-        pokemonForm.querySelector(':invalid')?.focus();
     }
 });
 
