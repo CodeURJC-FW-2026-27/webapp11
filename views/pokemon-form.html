@@ -11,7 +11,7 @@
                     {{#isEdit}}Editar Pokémon{{/isEdit}}{{^isEdit}}Crear Nuevo Pokémon{{/isEdit}}
                 </h2>
                 
-                <form action="{{formAction}}" method="POST" enctype="multipart/form-data" >
+                <form action="{{formAction}}" method="POST" enctype="multipart/form-data" id="pokemon-form">
                     <!-- Row 1: Name & Pokedex Number -->
                     <div class="row">
                         <div class="col-md-6 mb-3">
@@ -87,4 +87,7 @@
 </div>
 <!-- End Create Pokemon Area -->
 
+{{^isEdit}}
+<script src="/js/pokemon-validation.js"></script>
+{{/isEdit}}
 {{>footer}}
