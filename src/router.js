@@ -212,7 +212,7 @@ router.get('/api/pokemons/:id/abilities/exists', async (req, res) => {
         return res.status(404).json({ error: 'El Pokémon no existe.' });
     }
 
-    res.json({ exists: hasAbilityName(pokemon, name) });
+    res.json({ exists: hasAbilityName(pokemon, name, req.query.excludeId) });
 });
 
 // ============================================================================
@@ -362,10 +362,10 @@ router.post('/NewPokemon', upload.single('image'), async (req, res) => {
  * Shared handler for creating (isEdit = false) and updating (isEdit = true) a move.
  */
 async function saveAbility(req, res, isEdit) {
-    const wantsJson = !isEdit && req.accepts(['html', 'json']) === 'json';
+    const wantsJson = req.accepts(['html', 'json']) === 'json';
     let pokemonId = Number(isEdit ? req.params.pokemon_id : req.body.pokemon_id);
     let abilityId = isEdit ? req.params.ability_id : null;
-    let formPath = isEdit ? `/ability/${pokemonId}/${abilityId}/edit` : `/pokemon/${pokemonId}`;
+    let formPath = `/pokemon/${pokemonId}`;
     let formName = isEdit
         ? `Formulario: Editar Movimiento (${formPath})`
         : `Formulario: Crear Movimiento (${formPath})`;
@@ -409,7 +409,6 @@ async function saveAbility(req, res, isEdit) {
     let errors = await validateAbility(pokemonId, ability, abilityId);
 
     if (errors.length > 0) {
-        if (wantsJson) return res.status(400).json({ errors });
         console.log('Errors:', errors);
         return renderError(res, 400, {
             formName,
@@ -440,23 +439,24 @@ async function saveAbility(req, res, isEdit) {
             { pokedexNumber: pokemonId },
             { $push: { abilities: ability } }
         );
-        if (wantsJson) {
-            if (!result.matchedCount) {
-                return res.status(404).json({ errors: ['El Pokémon no existe.'] });
-            }
-            return res.render('ability-card', {
-                ...ability,
-                pokemon: { pokedexNumber: pokemonId },
-                imageUrl: ability.imageUploaded ? '/uploads/' + ability.image : ''
-            }, (error, html) => {
-                if (error) {
-                    return res.status(500).json({
-                        errors: ['El movimiento se guardó, pero no se pudo mostrar. Recarga la ficha para verlo.']
-                    });
-                }
-                res.status(201).json({ ability, html });
-            });
+        if (wantsJson && !result.matchedCount) {
+            return res.status(404).json({ errors: ['El Pokémon no existe.'] });
         }
+    }
+
+    if (wantsJson) {
+        return res.render('ability-card', {
+            ...ability,
+            pokemon: { pokedexNumber: pokemonId },
+            imageUrl: ability.imageUploaded ? '/uploads/' + ability.image : ''
+        }, (error, html) => {
+            if (error) {
+                return res.status(500).json({
+                    errors: ['El movimiento se guardó, pero no se pudo mostrar. Recarga la ficha para verlo.']
+                });
+            }
+            res.status(isEdit ? 200 : 201).json({ ability, html });
+        });
     }
 
     pokemon = await pokemons.findOne({ pokedexNumber: pokemonId });
@@ -663,16 +663,15 @@ router.get('/ability/:pokemon_id/:ability_id/edit', async (req, res) => {
         selected: (ability.type || '').toLowerCase() === value || (ability.typeLabel || '').toLowerCase() === info.label.toLowerCase()
     }));
 
-    // Render ability edit template
-    res.render('ability', {
-        pageTitle: `Editar ${ability.name}`,
+    // Render ability edit form partial for inline insertion
+    res.render('ability-form', {
         pokemon,
         ability,
         isEdit: true,
         formAction: `/EditAbility/${pokemonId}/${abilityId}`,
         types,
         imageUpload: buildImageUploadContext({
-            inputId: 'ability-image',
+            inputId: `ability-image-${abilityId}`,
             label: 'Imagen del movimiento:',
             imageFilename: ability.imageUploaded ? ability.image : '',
             imageAlt: ability.name
