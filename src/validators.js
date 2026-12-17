@@ -135,16 +135,18 @@ export async function validateAbility(pokemonId, ability, originalAbilityId) {
     }
 
     // Check duplicated ability name within this Pokémon's moves array
-    if (ability.name?.trim()) {
-        const existingAbility = pokemon.abilities?.find(item =>
-            item.name?.trim().toLowerCase() === ability.name.trim().toLowerCase() &&
-            String(item.id) !== String(originalAbilityId)
-        );
-
-        if (existingAbility) {
-            errors.push("Ya existe un movimiento con ese nombre en este Pokémon");
-        }
+    if (hasAbilityName(pokemon, ability.name, originalAbilityId)) {
+        errors.push("Ya existe un movimiento con ese nombre en este Pokémon");
     }
 
     return errors;
+}
+
+export function hasAbilityName(pokemon, name, originalAbilityId) {
+    if (!name?.trim()) return false;
+    const normalizedName = name.trim().toLowerCase();
+    return (pokemon.abilities || []).some(item =>
+        item.name?.trim().toLowerCase() === normalizedName &&
+        (originalAbilityId == null || String(item.id) !== String(originalAbilityId))
+    );
 }

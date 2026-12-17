@@ -55,7 +55,7 @@ import express from 'express';
 import multer from 'multer';
 import { POKEMON_GENERATIONS, POKEMON_TYPES } from './constants.js';
 import { pokemons, initDb } from './db.js';
-import { validatePokemon, validateAbility } from './validators.js';
+import { validatePokemon, validateAbility, hasAbilityName } from './validators.js';
 import {
     renderError,
     parsePokemonFormData,
@@ -199,6 +199,20 @@ router.get('/api/pokemons', async (req, res) => {
         console.error('Error loading more pokemons:', error);
         res.status(500).json({ error: 'Error loading more Pokemon' });
     }
+});
+
+router.get('/api/pokemons/:id/abilities/exists', async (req, res) => {
+    const name = req.query.name;
+    if (typeof name !== 'string' || !name.trim()) {
+        return res.status(400).json({ error: 'Escribe el nombre del movimiento.' });
+    }
+
+    const pokemon = await pokemons.findOne({ pokedexNumber: Number(req.params.id) });
+    if (!pokemon) {
+        return res.status(404).json({ error: 'El Pokémon no existe.' });
+    }
+
+    res.json({ exists: hasAbilityName(pokemon, name) });
 });
 
 // ============================================================================
