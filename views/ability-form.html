@@ -1,4 +1,8 @@
-<form id="ability-form" action="{{formAction}}" method="POST" enctype="multipart/form-data">
+<h3 class="fw-bold mb-3 text-dark">
+    {{#isEdit}}Editar Movimiento: {{ability.name}}{{/isEdit}}{{^isEdit}}Crear Nuevo Movimiento{{/isEdit}}
+</h3>
+
+<form id="ability-form{{#ability.id}}-{{ability.id}}{{/ability.id}}" action="{{formAction}}" method="POST" enctype="multipart/form-data" data-pokemon-id="{{pokemon.pokedexNumber}}" {{#ability.id}}data-ability-id="{{ability.id}}"{{/ability.id}}>
     {{^isEdit}}
     <input type="hidden" name="pokemon_id" value="{{pokemon.pokedexNumber}}">
     {{/isEdit}}
@@ -6,14 +10,14 @@
     <!-- Row 1: Name & Type -->
     <div class="row">
         <div class="col-md-6 mb-3">
-            <label for="ability-name" class="form-label"><strong>Nombre:</strong></label>
-            <input type="text" id="ability-name" name="name" class="form-control" placeholder="Nombre del movimiento" value="{{ability.name}}" required>
-            <div id="ability-name-error" class="invalid-feedback">Escribe el nombre del movimiento.</div>
+            <label for="ability-name{{#ability.id}}-{{ability.id}}{{/ability.id}}" class="form-label"><strong>Nombre:</strong></label>
+            <input type="text" id="ability-name{{#ability.id}}-{{ability.id}}{{/ability.id}}" name="name" class="form-control" placeholder="Nombre del movimiento" value="{{ability.name}}" required>
+            <div id="ability-name-error{{#ability.id}}-{{ability.id}}{{/ability.id}}" data-ability-name-error class="invalid-feedback">Escribe el nombre del movimiento.</div>
         </div>
 
         <div class="col-md-6 mb-3">
-            <label for="ability-type" class="form-label"><strong>Tipo:</strong></label>
-            <select id="ability-type" name="type" class="form-select" required>
+            <label for="ability-type{{#ability.id}}-{{ability.id}}{{/ability.id}}" class="form-label"><strong>Tipo:</strong></label>
+            <select id="ability-type{{#ability.id}}-{{ability.id}}{{/ability.id}}" name="type" class="form-select" required>
                 <option value="" disabled {{^isEdit}}selected{{/isEdit}}>Selecciona un tipo</option>
                 {{#types}}
                 <option value="{{value}}" {{#selected}}selected{{/selected}}>{{label}}</option>
@@ -26,14 +30,14 @@
     <!-- Row 2: Category & Power -->
     <div class="row">
         <div class="col-md-6 mb-3">
-            <label for="ability-category" class="form-label"><strong>Categoría:</strong></label>
-            <input type="text" id="ability-category" name="category" class="form-control" placeholder="Categoría del movimiento" value="{{ability.category}}" required>
+            <label for="ability-category{{#ability.id}}-{{ability.id}}{{/ability.id}}" class="form-label"><strong>Categoría:</strong></label>
+            <input type="text" id="ability-category{{#ability.id}}-{{ability.id}}{{/ability.id}}" name="category" class="form-control" placeholder="Categoría del movimiento" value="{{ability.category}}" required>
             <div class="invalid-feedback">Escribe la categoría del movimiento.</div>
         </div>
 
         <div class="col-md-6 mb-3">
-            <label for="ability-power" class="form-label"><strong>Poder:</strong></label>
-            <input type="number" id="ability-power" name="power" class="form-control" min="0" max="5050" placeholder="Poder del movimiento (0-5050)" value="{{ability.power}}" required>
+            <label for="ability-power{{#ability.id}}-{{ability.id}}{{/ability.id}}" class="form-label"><strong>Poder:</strong></label>
+            <input type="number" id="ability-power{{#ability.id}}-{{ability.id}}{{/ability.id}}" name="power" class="form-control" min="0" max="5050" placeholder="Poder del movimiento (0-5050)" value="{{ability.power}}" required>
             <div class="invalid-feedback">Introduce un poder entero entre 0 y 5050.</div>
         </div>
     </div>
@@ -41,22 +45,22 @@
     <!-- Row 3: Accuracy & PP -->
     <div class="row">
         <div class="col-md-6 mb-3">
-            <label for="ability-accuracy" class="form-label"><strong>Precisión:</strong></label>
-            <input type="number" id="ability-accuracy" name="accuracy" class="form-control" min="30" max="100" placeholder="Precisión del movimiento (30-100)" value="{{ability.accuracy}}" required>
+            <label for="ability-accuracy{{#ability.id}}-{{ability.id}}{{/ability.id}}" class="form-label"><strong>Precisión:</strong></label>
+            <input type="number" id="ability-accuracy{{#ability.id}}-{{ability.id}}{{/ability.id}}" name="accuracy" class="form-control" min="30" max="100" placeholder="Precisión del movimiento (30-100)" value="{{ability.accuracy}}" required>
             <div class="invalid-feedback">Introduce una precisión entera entre 30 y 100.</div>
         </div>
 
         <div class="col-md-6 mb-3">
-            <label for="ability-pp" class="form-label"><strong>Número de movimientos (PP):</strong></label>
-            <input type="number" id="ability-pp" name="pp" class="form-control" min="1" max="160" placeholder="Número de movimientos (1-160)" value="{{ability.pp}}" required>
+            <label for="ability-pp{{#ability.id}}-{{ability.id}}{{/ability.id}}" class="form-label"><strong>Número de movimientos (PP):</strong></label>
+            <input type="number" id="ability-pp{{#ability.id}}-{{ability.id}}{{/ability.id}}" name="pp" class="form-control" min="1" max="160" placeholder="Número de movimientos (1-160)" value="{{ability.pp}}" required>
             <div class="invalid-feedback">Introduce un número entero de PP entre 1 y 160.</div>
         </div>
     </div>
 
     <!-- Row 4: Description Textarea -->
     <div class="mb-3">
-        <label for="ability-description" class="form-label"><strong>Descripción:</strong></label>
-        <textarea id="ability-description" name="description" class="form-control" rows="3" placeholder="Descripción del movimiento" required>{{ability.description}}</textarea>
+        <label for="ability-description{{#ability.id}}-{{ability.id}}{{/ability.id}}" class="form-label"><strong>Descripción:</strong></label>
+        <textarea id="ability-description{{#ability.id}}-{{ability.id}}{{/ability.id}}" name="description" class="form-control" rows="3" placeholder="Descripción del movimiento" required>{{ability.description}}</textarea>
         <div class="invalid-feedback">Escribe la descripción del movimiento.</div>
     </div>
 
@@ -69,9 +73,9 @@
         <button type="submit" class="btn btn-primary">
             <i class="fa-solid fa-floppy-disk me-1"></i> Guardar
         </button>
-        <a href="/pokemon/{{pokemon.pokedexNumber}}" class="btn btn-primary" role="button">
+        <button type="button" class="btn btn-primary" data-cancel-edit>
             <i class="fa-solid fa-xmark me-1"></i> Cancelar
-        </a>
+        </button>
         {{/isEdit}}
 
         {{^isEdit}}

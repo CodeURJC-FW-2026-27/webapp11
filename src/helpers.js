@@ -39,6 +39,11 @@ export function deleteCustomUploadedImage(filename) {
 // CENTRALIZED ERROR RENDERING HELPER (Rubric Items 8, 28)
 // ============================================================================
 export function renderError(res, statusCode, { formName, title, errorType, message, errors, actionUrl, actionText }) {
+    if (res.req?.accepts(['html', 'json']) === 'json') {
+        const errorList = Array.isArray(errors) && errors.length > 0 ? errors : [message];
+        return res.status(statusCode).json({ errors: errorList });
+    }
+
     return res.status(statusCode).render('error', {
         pageTitle: title,
         isDynamic: true,
