@@ -56,77 +56,13 @@
      ========================================================================= -->
 <div class="container my-4">
     <div class="row justify-content-center">
-        <div class="col-12">
-         {{#pokemon.abilities}}
-            <!-- 
-              notika-shadow: Template class applying subtle shadow elevation.
-              move-details-card: Custom class forcing block layout and overriding flex-wrap issues.
-            -->
-            <div class="wb-traffic-inner notika-shadow move-details-card mb-4">
-                <!-- Move Title and Category/Type Badges -->
-                <div class="move-header">
-                    
-                    <div class="move-title-group">
-                        {{#imageUploaded}}
-                            <img src="{{imageUrl}}" alt="{{name}}" width="40" height="40">
-                        {{/imageUploaded}}
+        <div class="col-12" id="ability-list">
+            {{#pokemon.abilities}}
+                {{>ability-card}}
+            {{/pokemon.abilities}}
 
-                        {{^imageUploaded}}
-                            <i class="{{iconClass}} fs-3"></i>
-                        {{/imageUploaded}}
-
-                        <h2>{{name}}</h2>
-                    </div>
-
-                    <div class="move-badges">
-                        <!-- Custom Type Badge with Icon Font -->
-                        <span class="type-pill">
-                            <span class="tcg-icon">{{typeIcon}}</span>{{typeLabel}}
-                        </span>
-                        <span class="category-pill">
-                            {{category}}
-                        </span>
-                    </div>
-                </div>
-
-                <!-- Move Numerical Statistics (Grid layout adapting automatically) -->
-                <div class="move-stats-grid">
-                    <div class="stat-card">
-                        <span class="stat-label">Potencia</span>
-                        <span class="stat-value">{{power}}</span>
-                    </div>
-                    <div class="stat-card">
-                        <span class="stat-label">Precisión</span>
-                        <span class="stat-value">{{accuracy}}%</span>
-                    </div>
-                    <div class="stat-card">
-                        <span class="stat-label">PP</span>
-                        <span class="stat-value">{{pp}}</span>
-                    </div>
-                </div>
-
-                <!-- Move Description & Effect Container -->
-                <div class="move-effect-box">
-                    <span class="effect-label">Efecto del movimiento</span>
-                    <p>{{description}}</p>
-                </div>
-
-                <!-- Action Control Buttons -->
-                <div class="move-actions">
-                    <form action="/pokemon/{{pokemon.pokedexNumber}}/ability/{{id}}/delete" method="POST" class="d-inline m-0" style="display: inline-block; width: auto;" onsubmit="return confirm('¿Estás seguro de que deseas eliminar este movimiento?');">
-                        <button type="submit" class="btn btn-primary">
-                            <i class="fa-solid fa-trash me-1"></i> Borrar
-                        </button>
-                    </form>
-                    <a href="/ability/{{pokemon.pokedexNumber}}/{{id}}/edit" class="btn btn-primary" role="button">
-                        <i class="fa-solid fa-pen-to-square me-1"></i> Editar
-                    </a>
-                </div>
-            </div>
-              {{/pokemon.abilities}}
-
-             {{^pokemon.abilities}}
-            <div class="wb-traffic-inner notika-shadow move-details-card"> 
+            {{^pokemon.abilities}}
+            <div id="empty-abilities" class="wb-traffic-inner notika-shadow move-details-card">
                 <p class="mb-0 fw-bold text-dark">Este Pokémon no tiene movimientos registrados.</p>
             </div>
             {{/pokemon.abilities}}

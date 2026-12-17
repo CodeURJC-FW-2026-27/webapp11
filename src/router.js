@@ -444,7 +444,18 @@ async function saveAbility(req, res, isEdit) {
             if (!result.matchedCount) {
                 return res.status(404).json({ errors: ['El Pokémon no existe.'] });
             }
-            return res.status(201).json({ ability });
+            return res.render('ability-card', {
+                ...ability,
+                pokemon: { pokedexNumber: pokemonId },
+                imageUrl: ability.imageUploaded ? '/uploads/' + ability.image : ''
+            }, (error, html) => {
+                if (error) {
+                    return res.status(500).json({
+                        errors: ['El movimiento se guardó, pero no se pudo mostrar. Recarga la ficha para verlo.']
+                    });
+                }
+                res.status(201).json({ ability, html });
+            });
         }
     }
 

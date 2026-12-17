@@ -109,6 +109,16 @@ abilityForm.addEventListener('submit', async (event) => {
             return;
         }
 
+        const list = document.getElementById('ability-list');
+        list.insertAdjacentHTML('beforeend', result.html);
+        const emptyMessage = document.getElementById('empty-abilities');
+        if (emptyMessage) emptyMessage.remove();
+
+        // Reutilizar el botón de la subida para limpiar también la vista previa.
+        abilityForm.querySelector('[data-remove-image-btn]').click();
+        abilityForm.reset();
+        abilityForm.elements.removeImage.value = "false";
+        abilityForm.classList.remove('was-validated');
         abilityStatus.textContent = 'Movimiento añadido: ' + result.ability.name;
     } catch (error) {
         showAbilityErrors(['No se pudo confirmar si se guardó el movimiento.']);
