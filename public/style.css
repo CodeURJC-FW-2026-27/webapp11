@@ -5589,7 +5589,6 @@ textarea.auto-size {
     display: inline-block;
     animation: pokeball-spin 0.9s linear infinite;
 }
-
 /* Global full-screen overlay for form submissions and deletions */
 .global-loader-overlay {
     position: fixed;
@@ -5603,6 +5602,12 @@ textarea.auto-size {
     justify-content: center;
     align-items: center;
     z-index: 9999;
+}
+
+/* Fallback in case Bootstrap CDN fails to load */
+.global-loader-overlay.d-none,
+#scroll-loader.d-none {
+    display: none !important;
 }
 
 .pokeball-spinner::after {

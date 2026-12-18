@@ -3,44 +3,65 @@ document.addEventListener('DOMContentLoaded', () => {
     const loader = document.getElementById('scroll-loader');
     if (!grid) return;
 
+    const baseCard = grid.firstElementChild ? grid.firstElementChild.cloneNode(true) : null;
+    if (!baseCard) return;
+
     let currentPage = 1;
     let hasNext = true;
     let isLoading = false;
 
-    // Read active filters from current URL
     const currentParams = new URLSearchParams(window.location.search);
     const search = currentParams.get('search') || '';
     const type = currentParams.get('type') || '';
     const gen = currentParams.get('gen') || '';
 
     function createPokemonCard(pokemon) {
-        const col = document.createElement('div');
-        col.className = 'col-lg-4 col-md-6 col-sm-6 col-12';
+        const col = baseCard.cloneNode(true);
+        col.dataset.pokedex = pokemon.pokedexNumber;
 
-        col.innerHTML = `
-            <a href="/pokemon/${pokemon.pokedexNumber}"
-                class="wb-traffic-inner notika-shadow sm-res-mg-t-30 tb-res-mg-t-30 text-decoration-none">
-                <img src="/uploads/${pokemon.image}" height="100" width="100" alt="${pokemon.name}">
-                <div class="Pokemon">
-                    <h2><span class="Pokemon-Name">${pokemon.name}</span></h2>
-                    <p><span class="Pokemon-Type"><span class="tcg-icon">${pokemon.typeIcon}</span>${pokemon.typeLabel}</span></p>
-                </div>
-            </a>
-        `;
+        const link = col.querySelector('a');
+        link.href = `/pokemon/${encodeURIComponent(pokemon.pokedexNumber)}`;
+
+        const img = col.querySelector('img');
+        img.src = `/uploads/${encodeURIComponent(pokemon.image)}`;
+        img.alt = pokemon.name;
+
+        col.querySelector('.Pokemon-Name').textContent = pokemon.name;
+        col.querySelector('.tcg-icon').textContent = pokemon.typeIcon;
+        col.querySelector('.Pokemon-Type-Label').textContent = pokemon.typeLabel;
 
         return col;
     }
-function showNewPokemons(data) {
+
+    function pokemonExistsInGrid(pokedexNumber) {
+        const safeId = String(pokedexNumber);
+        return Boolean(grid.querySelector(`[data-pokedex="${CSS.escape(safeId)}"]`));
+    }
+
+    function stopListening() {
+        document.removeEventListener('scroll', checkLoadMore);
+        window.removeEventListener('resize', checkLoadMore);
+    }
+
+    function showNewPokemons(data) {
         if (data.currentPage > currentPage) {
             data.pokemons.forEach(function (pokemon) {
-                grid.appendChild(createPokemonCard(pokemon));
+                if (!pokemonExistsInGrid(pokemon.pokedexNumber)) {
+                    grid.appendChild(createPokemonCard(pokemon));
+                }
             });
             currentPage = data.currentPage;
         }
 
-        hasNext = data.hasNext;
+        hasNext = Boolean(data.hasNext);
         isLoading = false;
         if (loader) loader.classList.add('d-none');
+
+        if (!hasNext) {
+            stopListening();
+        } else {
+            checkLoadMore();
+        }
     }
 
     async function loadNextPage() {
@@ -71,6 +92,7 @@ function showNewPokemons(data) {
     }
 
     function checkLoadMore() {
+        if (!hasNext || isLoading) return;
         const nearBottom = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 150;
         if (nearBottom) {
             loadNextPage();
@@ -80,6 +102,5 @@ function showNewPokemons(data) {
     document.addEventListener('scroll', checkLoadMore);
     window.addEventListener('resize', checkLoadMore);
 
-    // Check immediately on initial load in case 6 cards fit without a scrollbar
     checkLoadMore();
 });
