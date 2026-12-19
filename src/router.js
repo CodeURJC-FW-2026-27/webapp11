@@ -45,6 +45,7 @@
 -    - GET  /ability/:pId/:aId/edit: Load move edit form with existing stats (Rubric Item 17)
 -    - POST /EditAbility/:pId/:aId : Update move in MongoDB using positional operator $ (Rubric Items 18, 20)
 -    - POST /pokemon/:pId/ability/:aId/delete: Remove move via $pull (Rubric Items 16, 20)
+-    - DELETE /api/pokemon/:pId/ability/:aId : JSON endpoint to delete move via AJAX
 - ============================================================================
  */
 
@@ -775,4 +776,66 @@ router.post('/pokemon/:pokemon_id/ability/:ability_id/delete', async (req, res) 
         actionUrl: `/pokemon/${pokemonId}`,
         actionText: 'Volver a la ficha del Pokémon'
     });
+});
+
+// ============================================================================
+// 21. API ROUTE: DELETE ABILITY / MOVE VIA AJAX
+// ============================================================================
+/**
+- DELETE /api/pokemon/:pokemon_id/ability/:ability_id
+- JSON endpoint used by AJAX to remove a move from a Pokémon's abilities array.
+- Cleans up any custom uploaded ability image and returns HTTP 400, 404, or 500 on error.
+ */
+router.delete('/api/pokemon/:pokemon_id/ability/:ability_id', async (req, res) => {
+    try {
+        const pokemonId = Number(req.params.pokemon_id);
+        const abilityId = String(req.params.ability_id);
+
+        if (!Number.isInteger(pokemonId) || pokemonId <= 0) {
+            return res.status(400).json({
+                error: 'El identificador del Pokémon no es válido.'
+            });
+        }
+
+        const pokemon = await pokemons.findOne({ pokedexNumber: pokemonId });
+        if (!pokemon) {
+            return res.status(404).json({
+                error: 'No se encontró el Pokémon especificado en la base de datos.'
+            });
+        }
+
+        const targetAbility = (pokemon.abilities || []).find(
+            item => String(item.id) === abilityId
+        );
+        if (!targetAbility) {
+            return res.status(404).json({
+                error: 'No se encontró el movimiento especificado en este Pokémon.'
+            });
+        }
+
+        const result = await pokemons.updateOne(
+            { pokedexNumber: pokemonId },
+            { $pull: { abilities: { id: abilityId } } }
+        );
+
+        if (result.modifiedCount === 0) {
+            return res.status(404).json({
+                error: 'No se pudo eliminar el movimiento especificado.'
+            });
+        }
+
+        if (targetAbility.imageUploaded) {
+            deleteCustomUploadedImage(targetAbility.image);
+        }
+
+        res.json({
+            message: 'Movimiento eliminado correctamente.',
+            abilityId
+        });
+    } catch (error) {
+        console.error('Error deleting ability via AJAX:', error);
+        res.status(500).json({
+            error: 'Error interno del servidor al intentar eliminar el movimiento.'
+        });
+    }
 });

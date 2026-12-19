@@ -53,7 +53,10 @@
 
     <!-- Action Control Buttons -->
     <div class="move-actions">
-        <form action="/pokemon/{{pokemon.pokedexNumber}}/ability/{{id}}/delete" method="POST" class="d-inline m-0" style="display: inline-block; width: auto;" onsubmit="return confirm('¿Estás seguro de que deseas eliminar este movimiento?');">
+        <form action="/pokemon/{{pokemon.pokedexNumber}}/ability/{{id}}/delete" method="POST"
+            class="delete-ability-form d-inline-block w-auto m-0"
+            data-pokemon-id="{{pokemon.pokedexNumber}}"
+            data-ability-id="{{id}}">
             <button type="submit" class="btn btn-primary">
                 <i class="fa-solid fa-trash me-1"></i> Borrar
             </button>
