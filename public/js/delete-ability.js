@@ -1,7 +1,13 @@
 document.addEventListener('DOMContentLoaded', () => {
     const abilityList = document.getElementById('ability-list');
     const abilityStatus = document.getElementById('ability-status');
+    const confirmModalEl = document.getElementById('delete-ability-modal');
+    const confirmNameEl = document.getElementById('delete-ability-name');
+    const confirmDeleteBtn = document.getElementById('confirm-delete-ability-btn');
+
     if (!abilityList) return;
+
+    let pendingDeletion = null;
 
     /**
      * Displays the Bootstrap error modal with the provided error message.
@@ -15,10 +21,9 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         if (modalElement && window.bootstrap?.Modal) {
-            const modal = window.bootstrap.Modal.getOrCreateInstance(modalElement);
-            modal.show();
-        } else {
-            alert(message);
+            window.bootstrap.Modal.getOrCreateInstance(modalElement).show();
+        } else if (abilityStatus) {
+            abilityStatus.textContent = message;
         }
     }
 
@@ -36,22 +41,10 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
-    // Use event delegation so dynamically added or edited movement cards also work automatically
-    abilityList.addEventListener('submit', async (event) => {
-        const form = event.target.closest('.delete-ability-form');
-        if (!form) return;
-
-        event.preventDefault();
-
-        if (!confirm('¿Estás seguro de que deseas eliminar este movimiento?')) {
-            return;
-        }
-
-        const pokemonId = form.dataset.pokemonId;
-        const abilityId = form.dataset.abilityId;
-        const card = form.closest('[data-ability-card]');
-        const submitButton = form.querySelector('button[type="submit"]');
-
+    /**
+     * Sends the AJAX DELETE request for the confirmed movement and updates the DOM.
+     */
+    async function executeAbilityDeletion({ pokemonId, abilityId, card, submitButton }) {
         if (submitButton) {
             submitButton.disabled = true;
         }
@@ -97,5 +90,55 @@ document.addEventListener('DOMContentLoaded', () => {
             }
             showErrorModal(error.message || 'No se pudo conectar con el servidor para eliminar el movimiento.');
         }
+    }
+
+    // Use event delegation so dynamically added or edited movement cards also work automatically
+    abilityList.addEventListener('submit', (event) => {
+        const form = event.target.closest('.delete-ability-form');
+        if (!form) return;
+
+        event.preventDefault();
+
+        const card = form.closest('[data-ability-card]');
+        const abilityName = card?.querySelector('h2')?.textContent?.trim() || 'seleccionado';
+
+        pendingDeletion = {
+            pokemonId: form.dataset.pokemonId,
+            abilityId: form.dataset.abilityId,
+            card,
+            submitButton: form.querySelector('button[type="submit"]')
+        };
+
+        if (confirmModalEl && window.bootstrap?.Modal) {
+            if (confirmNameEl) {
+                confirmNameEl.textContent = `"${abilityName}"`;
+            }
+            window.bootstrap.Modal.getOrCreateInstance(confirmModalEl).show();
+        } else {
+            const target = pendingDeletion;
+            pendingDeletion = null;
+            executeAbilityDeletion(target);
+        }
     });
+
+    if (confirmDeleteBtn) {
+        confirmDeleteBtn.addEventListener('click', () => {
+            if (!pendingDeletion) return;
+
+            const target = pendingDeletion;
+            pendingDeletion = null;
+
+            if (confirmModalEl && window.bootstrap?.Modal) {
+                window.bootstrap.Modal.getOrCreateInstance(confirmModalEl).hide();
+            }
+
+            executeAbilityDeletion(target);
+        });
+    }
+
+    if (confirmModalEl) {
+        confirmModalEl.addEventListener('hidden.bs.modal', () => {
+            pendingDeletion = null;
+        });
+    }
 });
