@@ -122,32 +122,46 @@ function setupAbilityForm(form, editContext = null) {
                 headers: { Accept: 'application/json' },
                 body: new FormData(form)
             });
-            const result = await response.json();
+            const result = await response.json().catch(() => null);
             if (!response.ok) {
-                showAbilityErrors(result.errors);
+                hideLoader();
+                submitting = false;
+                showAbilityErrors(result?.errors || [`Error del servidor (HTTP ${response.status}).`]);
                 return;
             }
 
-            if (editContext) {
-                editContext.card.outerHTML = result.html;
-                abilityStatus.textContent = 'Movimiento actualizado: ' + result.ability.name;
-            } else {
-                abilityList.insertAdjacentHTML('beforeend', result.html);
-                const emptyMessage = document.getElementById('empty-abilities');
-                if (emptyMessage) emptyMessage.remove();
-
-                // Reuse the upload remove button to also clear the image preview.
-                form.querySelector('[data-remove-image-btn]').click();
-                form.reset();
-                form.elements.removeImage.value = 'false';
-                form.classList.remove('was-validated');
-                abilityStatus.textContent = 'Movimiento añadido: ' + result.ability.name;
+            if (!result?.html || !result?.ability) {
+                throw new Error('Respuesta inválida del servidor.');
             }
+
+            // Keep the spinner visible for 1000ms before hiding it and updating the DOM
+            setTimeout(() => {
+                hideLoader();
+                if (editContext) {
+                    editContext.card.outerHTML = result.html;
+                    if (abilityStatus) {
+                        abilityStatus.textContent = 'Movimiento actualizado: ' + result.ability.name;
+                    }
+                } else {
+                    abilityList.insertAdjacentHTML('beforeend', result.html);
+                    const emptyMessage = document.getElementById('empty-abilities');
+                    if (emptyMessage) emptyMessage.remove();
+
+                    // Reuse the upload remove button to also clear the image preview.
+                    form.querySelector('[data-remove-image-btn]')?.click();
+                    form.reset();
+                    form.elements.removeImage.value = 'false';
+                    form.classList.remove('was-validated');
+                    if (abilityStatus) {
+                        abilityStatus.textContent = 'Movimiento añadido: ' + result.ability.name;
+                    }
+                }
+                submitting = false;
+            }, 1000);
         } catch (error) {
-            showAbilityErrors(['No se pudo confirmar si se guardó el movimiento.']);
-        } finally {
-            submitting = false;
             hideLoader();
+            submitting = false;
+            showAbilityErrors(['No se pudo confirmar si se guardó el movimiento.']);
         }
     });
 

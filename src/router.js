@@ -371,107 +371,120 @@ async function saveAbility(req, res, isEdit) {
         ? `Formulario: Editar Movimiento (${formPath})`
         : `Formulario: Crear Movimiento (${formPath})`;
 
-    let pokemon = null;
-    let originalAbility = null;
+    try {
+        let pokemon = null;
+        let originalAbility = null;
 
-    if (isEdit) {
-        pokemon = await pokemons.findOne({ pokedexNumber: pokemonId });
+        if (isEdit) {
+            pokemon = await pokemons.findOne({ pokedexNumber: pokemonId });
 
-        if (!pokemon) {
-            return renderError(res, 404, {
-                formName,
-                title: 'Pokémon no encontrado',
-                errorType: 'Recurso No Encontrado (HTTP 404)',
-                message: 'No se puede editar el movimiento porque el Pokémon no existe.',
-                errors: ['El Pokémon solicitado no existe'],
-                actionUrl: '/',
-                actionText: 'Volver a la Pokédex'
-            });
-        }
-
-        originalAbility = pokemon.abilities.find(
-            ability => String(ability.id) === abilityId
-        );
-
-        if (!originalAbility) {
-            return renderError(res, 404, {
-                formName,
-                title: 'Movimiento no encontrado',
-                errorType: 'Recurso No Encontrado (HTTP 404)',
-                message: 'El movimiento que intentas editar no existe en este Pokémon.',
-                errors: ['El movimiento no existe'],
-                actionUrl: `/pokemon/${pokemonId}`,
-                actionText: 'Volver a la ficha del Pokémon'
-            });
-        }
-    }
-
-    let ability = parseAbilityFormData(req, originalAbility);
-    let errors = await validateAbility(pokemonId, ability, abilityId);
-
-    if (errors.length > 0) {
-        console.log('Errors:', errors);
-        return renderError(res, 400, {
-            formName,
-            title: isEdit ? 'Error al actualizar el movimiento' : 'Error al añadir el movimiento',
-            errorType: 'Error de Validación (HTTP 400)',
-            message: isEdit
-                ? 'No se pudieron guardar los cambios del movimiento debido a los siguientes errores:'
-                : 'No se pudo añadir el movimiento debido a los siguientes errores:',
-            errors,
-            actionUrl: Number.isFinite(pokemonId) ? formPath : '/',
-            actionText: isEdit
-                ? 'Volver a editar el movimiento'
-                : (Number.isFinite(pokemonId) ? 'Volver a la ficha del Pokémon' : 'Volver a la Pokédex')
-        });
-    }
-
-    if (isEdit) {
-        await pokemons.updateOne(
-            { pokedexNumber: pokemonId, 'abilities.id': originalAbility.id },
-            { $set: { 'abilities.$': ability } }
-        );
-
-        if (originalAbility.imageUploaded && originalAbility.image !== ability.image) {
-            deleteCustomUploadedImage(originalAbility.image);
-        }
-    } else {
-        const result = await pokemons.updateOne(
-            { pokedexNumber: pokemonId },
-            { $push: { abilities: ability } }
-        );
-        if (wantsJson && !result.matchedCount) {
-            return res.status(404).json({ errors: ['El Pokémon no existe.'] });
-        }
-    }
-
-    if (wantsJson) {
-        return res.render('ability-card', {
-            ...ability,
-            pokemon: { pokedexNumber: pokemonId },
-            imageUrl: ability.imageUploaded ? '/uploads/' + ability.image : ''
-        }, (error, html) => {
-            if (error) {
-                return res.status(500).json({
-                    errors: ['El movimiento se guardó, pero no se pudo mostrar. Recarga la ficha para verlo.']
+            if (!pokemon) {
+                return renderError(res, 404, {
+                    formName,
+                    title: 'Pokémon no encontrado',
+                    errorType: 'Recurso No Encontrado (HTTP 404)',
+                    message: 'No se puede editar el movimiento porque el Pokémon no existe.',
+                    errors: ['El Pokémon solicitado no existe'],
+                    actionUrl: '/',
+                    actionText: 'Volver a la Pokédex'
                 });
             }
-            res.status(isEdit ? 200 : 201).json({ ability, html });
+
+            originalAbility = pokemon.abilities.find(
+                ability => String(ability.id) === abilityId
+            );
+
+            if (!originalAbility) {
+                return renderError(res, 404, {
+                    formName,
+                    title: 'Movimiento no encontrado',
+                    errorType: 'Recurso No Encontrado (HTTP 404)',
+                    message: 'El movimiento que intentas editar no existe en este Pokémon.',
+                    errors: ['El movimiento no existe'],
+                    actionUrl: `/pokemon/${pokemonId}`,
+                    actionText: 'Volver a la ficha del Pokémon'
+                });
+            }
+        }
+
+        let ability = parseAbilityFormData(req, originalAbility);
+        let errors = await validateAbility(pokemonId, ability, abilityId);
+
+        if (errors.length > 0) {
+            console.log('Errors:', errors);
+            return renderError(res, 400, {
+                formName,
+                title: isEdit ? 'Error al actualizar el movimiento' : 'Error al añadir el movimiento',
+                errorType: 'Error de Validación (HTTP 400)',
+                message: isEdit
+                    ? 'No se pudieron guardar los cambios del movimiento debido a los siguientes errores:'
+                    : 'No se pudo añadir el movimiento debido a los siguientes errores:',
+                errors,
+                actionUrl: Number.isFinite(pokemonId) ? formPath : '/',
+                actionText: isEdit
+                    ? 'Volver a editar el movimiento'
+                    : (Number.isFinite(pokemonId) ? 'Volver a la ficha del Pokémon' : 'Volver a la Pokédex')
+            });
+        }
+
+        if (isEdit) {
+            await pokemons.updateOne(
+                { pokedexNumber: pokemonId, 'abilities.id': originalAbility.id },
+                { $set: { 'abilities.$': ability } }
+            );
+
+            if (originalAbility.imageUploaded && originalAbility.image !== ability.image) {
+                deleteCustomUploadedImage(originalAbility.image);
+            }
+        } else {
+            const result = await pokemons.updateOne(
+                { pokedexNumber: pokemonId },
+                { $push: { abilities: ability } }
+            );
+            if (wantsJson && !result.matchedCount) {
+                return res.status(404).json({ errors: ['El Pokémon no existe.'] });
+            }
+        }
+
+        if (wantsJson) {
+            return res.render('ability-card', {
+                ...ability,
+                pokemon: { pokedexNumber: pokemonId },
+                imageUrl: ability.imageUploaded ? '/uploads/' + ability.image : ''
+            }, (error, html) => {
+                if (error) {
+                    return res.status(500).json({
+                        errors: ['El movimiento se guardó, pero no se pudo mostrar. Recarga la ficha para verlo.']
+                    });
+                }
+                res.status(isEdit ? 200 : 201).json({ ability, html });
+            });
+        }
+
+        pokemon = await pokemons.findOne({ pokedexNumber: pokemonId });
+
+        res.render('confirmation', {
+            pageTitle: isEdit ? 'Movimiento Actualizado' : 'Movimiento Añadido',
+            title: isEdit ? '¡Movimiento actualizado con éxito!' : '¡Movimiento añadido con éxito!',
+            message: isEdit
+                ? `El movimiento "${ability.name}" ha sido actualizado correctamente en la ficha de ${pokemon ? pokemon.name : 'Pokémon'}.`
+                : `El movimiento "${ability.name}" ha sido añadido correctamente a la ficha de ${pokemon ? pokemon.name : 'Pokémon'}.`,
+            actionUrl: `/pokemon/${pokemonId}`,
+            actionText: 'Volver a la ficha del Pokémon',
+            pokemon
+        });
+    } catch (error) {
+        console.error('Error saving ability:', error);
+        return renderError(res, 500, {
+            formName,
+            title: 'Error interno del servidor',
+            errorType: 'Error Interno del Servidor (HTTP 500)',
+            message: 'Ocurrió un error inesperado al intentar guardar el movimiento.',
+            errors: ['No se pudo guardar el movimiento en el servidor.'],
+            actionUrl: Number.isFinite(pokemonId) ? formPath : '/',
+            actionText: Number.isFinite(pokemonId) ? 'Volver a la ficha del Pokémon' : 'Volver a la Pokédex'
         });
     }
-
-    pokemon = await pokemons.findOne({ pokedexNumber: pokemonId });
-
-    res.render('confirmation', {
-        pageTitle: isEdit ? 'Movimiento Actualizado' : 'Movimiento Añadido',
-        title: isEdit ? '¡Movimiento actualizado con éxito!' : '¡Movimiento añadido con éxito!',
-        message: isEdit
-            ? `El movimiento "${ability.name}" ha sido actualizado correctamente en la ficha de ${pokemon ? pokemon.name : 'Pokémon'}.`
-            : `El movimiento "${ability.name}" ha sido añadido correctamente a la ficha de ${pokemon ? pokemon.name : 'Pokémon'}.`,
-        actionUrl: `/pokemon/${pokemonId}`,
-        actionText: 'Volver a la ficha del Pokémon',
-        pokemon
-    });
 }
 
 router.post('/NewAbility', upload.single('image'), (req, res) => saveAbility(req, res, false));
