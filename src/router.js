@@ -313,48 +313,103 @@ router.get('/pokemon-form', async (req, res) => {
 });
 
 // ============================================================================
-// 12. ROUTE: CREATE NEW POKÉMON (Rubric Items 6, 19, 20)
+// 12. SHARED HANDLER & ROUTES: CREATE AND EDIT POKÉMON (Rubric Items 6, 13, 19, 20)
 // ============================================================================
 /**
-- POST /NewPokemon
-- Handles form submission for creating a new Pokémon:
-- 1. Parses form data and multipart image via Multer.
-- 2. Runs comprehensive server-side validation.
-- 3. On error: renders 'error.html' with HTTP status 400.
-- 4. On success: inserts document into MongoDB and renders 'confirmation.html'.
+ * Shared handler for creating (isEdit = false) and updating (isEdit = true) a Pokémon.
+ * Responds with JSON ({ pokemon, redirectUrl }) when requested via AJAX,
+ * or renders error/confirmation HTML templates for non-JS fallback.
  */
-router.post('/NewPokemon', upload.single('image'), async (req, res) => {
-    let pokemon = parsePokemonFormData(req);
+async function savePokemon(req, res, isEdit) {
+    const wantsJson = req.accepts(['html', 'json']) === 'json';
+    const routePokemonId = Number(req.params.id);
+    const formPath = isEdit ? `/pokemon/${routePokemonId}/edit` : '/pokemon-form';
+    const formName = isEdit
+        ? `Formulario: Editar Pokémon (${formPath})`
+        : 'Formulario: Crear Nuevo Pokémon (/pokemon-form)';
 
-    // Validate fields on the server (Rubric item 6 and 7)
-    let errors = await validatePokemon(pokemon);
+    try {
+        let existingPokemon = null;
 
-    if (errors.length > 0) {
-        console.log("Errores:", errors);
-        return renderError(res, 400, {
-            formName: 'Formulario: Crear Nuevo Pokémon (/pokemon-form)',
-            title: 'Error al registrar el Pokémon',
-            errorType: 'Error de Validación (HTTP 400)',
-            message: 'No se pudo registrar el Pokémon debido a los siguientes errores:',
-            errors,
-            actionUrl: '/pokemon-form',
-            actionText: 'Volver al formulario de creación'
+        if (isEdit) {
+            existingPokemon = await pokemons.findOne({ pokedexNumber: routePokemonId });
+
+            if (!existingPokemon) {
+                return renderError(res, 404, {
+                    formName,
+                    title: 'Pokémon no encontrado',
+                    errorType: 'Recurso No Encontrado (HTTP 404)',
+                    message: 'No se puede editar el Pokémon porque no existe en la base de datos.',
+                    errors: ['El Pokémon solicitado no existe'],
+                    actionUrl: '/',
+                    actionText: 'Volver a la Pokédex'
+                });
+            }
+        }
+
+        const pokemonData = parsePokemonFormData(req, existingPokemon);
+        const errors = await validatePokemon(pokemonData, existingPokemon?._id);
+
+        if (errors.length > 0) {
+            console.log('Errors:', errors);
+            return renderError(res, 400, {
+                formName,
+                title: isEdit ? 'Error al actualizar el Pokémon' : 'Error al registrar el Pokémon',
+                errorType: 'Error de Validación (HTTP 400)',
+                message: isEdit
+                    ? 'No se pudieron guardar los cambios debido a los siguientes errores:'
+                    : 'No se pudo registrar el Pokémon debido a los siguientes errores:',
+                errors,
+                actionUrl: formPath,
+                actionText: isEdit ? 'Volver al formulario de edición' : 'Volver al formulario de creación'
+            });
+        }
+
+        if (isEdit) {
+            await pokemons.updateOne(
+                { _id: existingPokemon._id },
+                { $set: pokemonData }
+            );
+
+            if (existingPokemon.image && existingPokemon.image !== pokemonData.image) {
+                deleteCustomUploadedImage(existingPokemon.image);
+            }
+        } else {
+            await pokemons.insertOne(pokemonData);
+        }
+
+        if (wantsJson) {
+            return res.status(isEdit ? 200 : 201).json({
+                pokemon: pokemonData,
+                redirectUrl: `/pokemon/${pokemonData.pokedexNumber}`
+            });
+        }
+
+        res.render('confirmation', {
+            pageTitle: isEdit ? 'Pokémon Actualizado' : 'Pokémon Registrado',
+            title: isEdit ? '¡Pokémon actualizado con éxito!' : '¡Pokémon creado con éxito!',
+            message: isEdit
+                ? `Los datos del Pokémon "${pokemonData.name}" (#${pokemonData.formattedNumber}) se han actualizado correctamente.`
+                : `El Pokémon "${pokemonData.name}" (#${pokemonData.formattedNumber}) ha sido registrado correctamente en la Pokédex.`,
+            actionUrl: `/pokemon/${pokemonData.pokedexNumber}`,
+            actionText: 'Ver Pokémon',
+            pokemon: pokemonData
+        });
+    } catch (error) {
+        console.error('Error saving Pokemon:', error);
+        return renderError(res, 500, {
+            formName,
+            title: 'Error interno del servidor',
+            errorType: 'Error Interno del Servidor (HTTP 500)',
+            message: 'Ocurrió un error inesperado al intentar guardar el Pokémon.',
+            errors: ['No se pudo guardar el Pokémon en el servidor.'],
+            actionUrl: formPath,
+            actionText: isEdit ? 'Volver al formulario de edición' : 'Volver al formulario de creación'
         });
     }
+}
 
-    // Insert new Pokémon document into MongoDB collection
-    await pokemons.insertOne(pokemon);
-
-    // Render reusable confirmation page (Rubric item 20 and 27)
-    res.render('confirmation', {
-        pageTitle: 'Pokémon Registrado',
-        title: '¡Pokémon creado con éxito!',
-        message: `El Pokémon "${pokemon.name}" (#${pokemon.formattedNumber}) ha sido registrado correctamente en la Pokédex.`,
-        actionUrl: `/pokemon/${pokemon.pokedexNumber}`,
-        actionText: 'Ver Pokémon',
-        pokemon
-    });
-});
+router.post('/NewPokemon', upload.single('image'), (req, res) => savePokemon(req, res, false));
 
 // ============================================================================
 // 14. SHARED HANDLER & ROUTES: CREATE AND EDIT ABILITY / MOVE (Rubric Items 15, 18, 20)
@@ -492,74 +547,7 @@ router.post('/NewAbility', upload.single('image'), (req, res) => saveAbility(req
 // ============================================================================
 // 15. ROUTE: EDIT POKÉMON (Rubric Items 13, 20, 29)
 // ============================================================================
-/**
-- POST /EditPokemon/:id
-- Handles updating an existing Pokémon:
-- 1. Checks if Pokémon exists in MongoDB.
-- 2. Parses form fields; if no new image is provided, preserves the existing image.
-- 3. Validates fields, excluding self from uniqueness checks.
-- 4. Updates document in MongoDB using $set.
-- 5. Renders confirmation page.
- */
-router.post('/EditPokemon/:id', upload.single('image'), async (req, res) => {
-    let pokemonId = Number(req.params.id);
-
-    // Find original Pokémon in MongoDB
-    let pokemon = await pokemons.findOne({
-        pokedexNumber: pokemonId
-    });
-
-    if (!pokemon) {
-        return renderError(res, 404, {
-            formName: `Formulario: Editar Pokémon (/pokemon/${pokemonId}/edit)`,
-            title: 'Pokémon no encontrado',
-            errorType: 'Recurso No Encontrado (HTTP 404)',
-            message: 'No se puede editar el Pokémon porque no existe en la base de datos.',
-            errors: ['El Pokémon solicitado no existe'],
-            actionUrl: '/',
-            actionText: 'Volver a la Pokédex'
-        });
-    }
-
-    // Extract form data, keeping existing image if no new file is uploaded
-    let editPokemon = parsePokemonFormData(req, pokemon);
-
-    // Validate Pokémon attributes excluding current document _id from duplicate checks
-    let errors = await validatePokemon(editPokemon, pokemon._id);
-
-    if (errors.length > 0) {
-        console.log("Errores:", errors);
-        return renderError(res, 400, {
-            formName: `Formulario: Editar Pokémon (/pokemon/${pokemonId}/edit)`,
-            title: 'Error al actualizar el Pokémon',
-            errorType: 'Error de Validación (HTTP 400)',
-            message: 'No se pudieron guardar los cambios debido a los siguientes errores:',
-            errors,
-            actionUrl: `/pokemon/${pokemonId}/edit`,
-            actionText: 'Volver al formulario de edición'
-        });
-    }
-
-    // Update Pokémon document in MongoDB using $set operator
-    await pokemons.updateOne(
-        { _id: pokemon._id },
-        { $set: editPokemon }
-    );
-
-    if (pokemon.image !== editPokemon.image) {
-        deleteCustomUploadedImage(pokemon.image);
-    }
-
-    // Render reusable confirmation page
-    res.render('confirmation', {
-        pageTitle: 'Pokémon Actualizado',
-        title: '¡Pokémon actualizado con éxito!',
-        message: `Los datos del Pokémon "${editPokemon.name}" (#${editPokemon.formattedNumber}) se han actualizado correctamente.`,
-        actionUrl: `/pokemon/${editPokemon.pokedexNumber}`,
-        actionText: 'Ver Pokémon',
-        pokemon: editPokemon
-    });
-});
+router.post('/EditPokemon/:id', upload.single('image'), (req, res) => savePokemon(req, res, true));
 
 // ============================================================================
 // 16. ROUTE: EDIT ABILITY / MOVE (Rubric Items 18, 20)
@@ -607,12 +595,19 @@ router.get('/pokemon/:id/edit', async (req, res) => {
         selected: pokemon.generation === g.value
     }));
 
+    // Fetch other Pokémon names and numbers for client-side duplicate validation (excluding self)
+    const existingPokemons = await pokemons.find(
+        { _id: { $ne: pokemon._id } },
+        { projection: { _id: 0, name: 1, pokedexNumber: 1 } }
+    ).toArray();
+
     // Render unified form in edit mode
     res.render('pokemon-form', {
         pageTitle: `Editar ${pokemon.name}`,
         pokemon,
         isEdit: true,
         formAction: `/EditPokemon/${pokemonId}`,
+        existingPokemons,
         types,
         generations,
         imageUpload: buildImageUploadContext({

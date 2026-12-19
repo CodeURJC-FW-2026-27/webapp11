@@ -58,23 +58,87 @@ function validateImage() {
     }
 }
 
-// El componente de subida actualiza el archivo antes de que el evento llegue al formulario.
+// The upload component updates the file input before the event bubbles to the form.
 pokemonForm.addEventListener('change', validateImage);
 pokemonForm.addEventListener('drop', validateImage);
-pokemonForm.querySelector('[data-remove-image-btn]').addEventListener('click', () => {
+pokemonForm.querySelector('[data-remove-image-btn]')?.addEventListener('click', () => {
     pokemonImage.setCustomValidity('');
 });
 
-pokemonForm.addEventListener('submit', (event) => {
+let submitting = false;
+
+/**
+ * Displays server validation or request errors in the closable Bootstrap modal.
+ */
+function showPokemonErrors(errors) {
+    const errorList = document.getElementById('pokemon-errors');
+    const modalElement = document.getElementById('pokemon-error-modal');
+
+    if (errorList) {
+        errorList.textContent = '';
+        for (const error of errors) {
+            const item = document.createElement('li');
+            item.textContent = error;
+            errorList.appendChild(item);
+        }
+    }
+
+    if (modalElement && window.bootstrap?.Modal) {
+        window.bootstrap.Modal.getOrCreateInstance(modalElement).show();
+    } else {
+        alert(errors.join('\n'));
+    }
+}
+
+pokemonForm.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    if (submitting) return;
+
     validateImage();
     validateName();
     validateNumber();
     validateDescription();
+
     if (!pokemonForm.checkValidity()) {
-        event.preventDefault();
         pokemonForm.classList.add('was-validated');
+        return;
+    }
+
+    submitting = true;
+    showLoader('Guardando Pokémon...');
+
+    try {
+        const response = await fetch(pokemonForm.action, {
+            method: 'POST',
+            headers: { Accept: 'application/json' },
+            body: new FormData(pokemonForm)
+        });
+
+        const result = await response.json().catch(() => null);
+
+        if (!response.ok) {
+            hideLoader();
+            submitting = false;
+            showPokemonErrors(result?.errors || [`Error del servidor (HTTP ${response.status}).`]);
+            return;
+        }
+
+        if (!result?.redirectUrl) {
+            throw new Error('Respuesta inválida del servidor.');
+        }
+
+        // Keep the spinner visible for 1000ms before redirecting to the Pokémon detail page
+        setTimeout(() => {
+            hideLoader();
+            window.location.href = result.redirectUrl;
+        }, 1000);
+    } catch (error) {
+        console.error('Error saving Pokemon:', error);
+        hideLoader();
+        submitting = false;
+        showPokemonErrors(['No se pudo conectar con el servidor para guardar el Pokémon.']);
     }
 });
 
-// Mantener la validación nativa si el script no llega a cargarse.
+// Keep native browser validation active if this script fails to load.
 pokemonForm.noValidate = true;
