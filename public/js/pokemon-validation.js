@@ -7,32 +7,22 @@ const numberError = document.getElementById('number-error');
 const defaultNameError = nameError.textContent;
 const defaultNumberError = numberError.textContent;
 
-const existingNames = new Set();
-const existingNumbers = new Set();
-
-for (const field of document.getElementsByClassName('existing-name')) {
-    existingNames.add(field.value.toLowerCase());
-}
-for (const field of document.getElementsByClassName('existing-number')) {
-    existingNumbers.add(Number(field.value));
+function clearDuplicateErrors() {
+    pokemonName.setCustomValidity('');
+    nameError.textContent = defaultNameError;
+    pokedexNumber.setCustomValidity('');
+    numberError.textContent = defaultNumberError;
 }
 
-function validateName() {
-    const duplicate = existingNames.has(pokemonName.value.trim().toLowerCase());
-    const message = 'Ya existe un Pokémon con ese nombre.';
-    pokemonName.setCustomValidity(duplicate ? message : '');
-    nameError.textContent = duplicate ? message : defaultNameError;
-}
+pokemonName.addEventListener('input', () => {
+    pokemonName.setCustomValidity('');
+    nameError.textContent = defaultNameError;
+});
 
-function validateNumber() {
-    const duplicate = existingNumbers.has(Number(pokedexNumber.value));
-    const message = 'Ya existe un Pokémon con ese número de Pokédex.';
-    pokedexNumber.setCustomValidity(duplicate ? message : '');
-    numberError.textContent = duplicate ? message : defaultNumberError;
-}
-
-pokemonName.addEventListener('input', validateName);
-pokedexNumber.addEventListener('input', validateNumber);
+pokedexNumber.addEventListener('input', () => {
+    pokedexNumber.setCustomValidity('');
+    numberError.textContent = defaultNumberError;
+});
 
 const description = document.getElementById('pokemon-description');
 
@@ -94,15 +84,66 @@ pokemonForm.addEventListener('submit', async (event) => {
     event.preventDefault();
     if (submitting) return;
 
+    clearDuplicateErrors();
     validateImage();
-    validateName();
-    validateNumber();
     validateDescription();
 
     if (!pokemonForm.checkValidity()) {
         pokemonForm.classList.add('was-validated');
         return;
     }
+
+    const name = pokemonName.value.trim();
+    const numberValue = pokedexNumber.value.trim();
+    const excludeNumber = pokemonForm.dataset.pokemonId;
+
+    const params = new URLSearchParams({
+        name,
+        pokedexNumber: numberValue
+    });
+    if (excludeNumber) {
+        params.set('excludeNumber', excludeNumber);
+    }
+
+    submitting = true;
+    showLoader('Comprobando Pokémon...');
+
+    try {
+        const response = await fetch(`/api/pokemons/exists?${params.toString()}`, {
+            cache: 'no-store'
+        });
+        if (!response.ok) throw new Error();
+
+        const result = await response.json();
+        if (pokemonName.value.trim() !== name || pokedexNumber.value.trim() !== numberValue) {
+            return;
+        }
+
+        if (result.nameExists) {
+            const msg = 'Ya existe un Pokémon con ese nombre.';
+            nameError.textContent = msg;
+            pokemonName.setCustomValidity(msg);
+        }
+
+        if (result.numberExists) {
+            const msg = 'Ya existe un Pokémon con ese número de Pokédex.';
+            numberError.textContent = msg;
+            pokedexNumber.setCustomValidity(msg);
+        }
+    } catch (error) {
+        if (pokemonName.value.trim() !== name || pokedexNumber.value.trim() !== numberValue) {
+            return;
+        }
+        const msg = 'No se pudo comprobar si el Pokémon ya existe. Vuelve a intentarlo.';
+        nameError.textContent = msg;
+        pokemonName.setCustomValidity(msg);
+    } finally {
+        hideLoader();
+        submitting = false;
+    }
+
+    pokemonForm.classList.add('was-validated');
+    if (!pokemonForm.checkValidity()) return;
 
     submitting = true;
     showLoader('Guardando Pokémon...');

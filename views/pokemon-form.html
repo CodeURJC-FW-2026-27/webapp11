@@ -10,13 +10,8 @@
                 <h2 class="fw-bold mb-4 text-dark">
                     {{#isEdit}}Editar Pokémon{{/isEdit}}{{^isEdit}}Crear Nuevo Pokémon{{/isEdit}}
                 </h2>
-                
-                {{#existingPokemons}}
-                <input type="hidden" class="existing-name" value="{{name}}">
-                <input type="hidden" class="existing-number" value="{{pokedexNumber}}">
-                {{/existingPokemons}}
 
-                <form action="{{formAction}}" method="POST" enctype="multipart/form-data" id="pokemon-form">
+                <form action="{{formAction}}" method="POST" enctype="multipart/form-data" id="pokemon-form" {{#isEdit}}data-pokemon-id="{{pokemon.pokedexNumber}}"{{/isEdit}}>
                     <!-- Row 1: Name & Pokedex Number -->
                     <div class="row">
                         <div class="col-md-6 mb-3">

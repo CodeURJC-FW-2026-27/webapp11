@@ -202,18 +202,64 @@ router.get('/api/pokemons', async (req, res) => {
     }
 });
 
+/**
+ * GET /api/pokemons/exists
+ * JSON endpoint used by AJAX form validation to check if a Pokémon name or
+ * Pokédex number already exists in MongoDB (excluding the current Pokémon when editing).
+ */
+router.get('/api/pokemons/exists', async (req, res) => {
+    try {
+        const name = typeof req.query.name === 'string' ? req.query.name.trim() : '';
+        const pokedexNumber = Number(req.query.pokedexNumber);
+        const excludeNumber = Number(req.query.excludeNumber);
+
+        const excludeFilter = Number.isInteger(excludeNumber) && excludeNumber > 0
+            ? { pokedexNumber: { $ne: excludeNumber } }
+            : {};
+
+        let nameExists = false;
+        if (name) {
+            const escapedName = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+            const existingName = await pokemons.findOne({
+                ...excludeFilter,
+                name: { $regex: `^${escapedName}$`, $options: 'i' }
+            });
+            nameExists = Boolean(existingName);
+        }
+
+        let numberExists = false;
+        if (Number.isInteger(pokedexNumber) && pokedexNumber > 0) {
+            const existingNumber = await pokemons.findOne({
+                ...excludeFilter,
+                pokedexNumber
+            });
+            numberExists = Boolean(existingNumber);
+        }
+
+        res.json({ nameExists, numberExists });
+    } catch (error) {
+        console.error('Error checking Pokemon duplicates:', error);
+        res.status(500).json({ error: 'Error interno del servidor al comprobar duplicados.' });
+    }
+});
+
 router.get('/api/pokemons/:id/abilities/exists', async (req, res) => {
-    const name = req.query.name;
-    if (typeof name !== 'string' || !name.trim()) {
-        return res.status(400).json({ error: 'Escribe el nombre del movimiento.' });
-    }
+    try {
+        const name = req.query.name;
+        if (typeof name !== 'string' || !name.trim()) {
+            return res.status(400).json({ error: 'Escribe el nombre del movimiento.' });
+        }
 
-    const pokemon = await pokemons.findOne({ pokedexNumber: Number(req.params.id) });
-    if (!pokemon) {
-        return res.status(404).json({ error: 'El Pokémon no existe.' });
-    }
+        const pokemon = await pokemons.findOne({ pokedexNumber: Number(req.params.id) });
+        if (!pokemon) {
+            return res.status(404).json({ error: 'El Pokémon no existe.' });
+        }
 
-    res.json({ exists: hasAbilityName(pokemon, name, req.query.excludeId) });
+        res.json({ exists: hasAbilityName(pokemon, name, req.query.excludeId) });
+    } catch (error) {
+        console.error('Error checking ability duplicates:', error);
+        res.status(500).json({ error: 'Error interno del servidor al comprobar el movimiento.' });
+    }
 });
 
 // ============================================================================
@@ -279,11 +325,7 @@ router.get('/pokemon/:id', async (req, res) => {
 - Renders the form to register a new Pokémon.
 - Reuses the 'pokemon-form.html' view with isEdit: false (Rubric Item 29).
  */
-router.get('/pokemon-form', async (req, res) => {
-    const existingPokemons = await pokemons.find({}, {
-        projection: { _id: 0, name: 1, pokedexNumber: 1 }
-    }).toArray();
-
+router.get('/pokemon-form', (req, res) => {
     const types = Object.entries(POKEMON_TYPES).map(([value, info]) => ({
         value,
         label: info.label,
@@ -301,7 +343,6 @@ router.get('/pokemon-form', async (req, res) => {
         isNew: true,
         isEdit: false,
         formAction: '/NewPokemon',
-        existingPokemons,
         types,
         generations,
         imageUpload: buildImageUploadContext({
@@ -595,19 +636,12 @@ router.get('/pokemon/:id/edit', async (req, res) => {
         selected: pokemon.generation === g.value
     }));
 
-    // Fetch other Pokémon names and numbers for client-side duplicate validation (excluding self)
-    const existingPokemons = await pokemons.find(
-        { _id: { $ne: pokemon._id } },
-        { projection: { _id: 0, name: 1, pokedexNumber: 1 } }
-    ).toArray();
-
     // Render unified form in edit mode
     res.render('pokemon-form', {
         pageTitle: `Editar ${pokemon.name}`,
         pokemon,
         isEdit: true,
         formAction: `/EditPokemon/${pokemonId}`,
-        existingPokemons,
         types,
         generations,
         imageUpload: buildImageUploadContext({
