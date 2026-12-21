@@ -9,6 +9,8 @@ if (pokemonForm) {
     const defaultNumberError = numberError.textContent;
     const description = document.getElementById('pokemon-description');
     const pokemonImage = document.getElementById('pokemon-image');
+    const imageError = pokemonForm.querySelector('[data-image-error]');
+    const defaultImageError = imageError.textContent;
 
     let submitting = false;
 
@@ -80,11 +82,15 @@ if (pokemonForm) {
 
     function validateImage() {
         const file = pokemonImage.files[0];
-        if (file && file.type !== 'image/png' && file.type !== 'image/jpeg') {
-            pokemonImage.setCustomValidity('Selecciona una imagen PNG o JPG.');
-        } else {
-            pokemonImage.setCustomValidity('');
-        }
+        const error = file && file.type !== 'image/png' && file.type !== 'image/jpeg'
+            ? 'Selecciona una imagen PNG o JPG.'
+            : pokemonImage.required && !file
+                ? 'La imagen es obligatoria. Selecciona una imagen PNG o JPG.'
+                : '';
+
+        pokemonImage.setCustomValidity(error);
+        imageError.textContent = error || defaultImageError;
+        imageError.classList.toggle('d-block', Boolean(error));
     }
 
     /**

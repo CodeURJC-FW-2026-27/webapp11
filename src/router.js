@@ -230,8 +230,7 @@ router.get('/api/pokemons/exists', async (req, res) => {
         let numberExists = false;
         if (Number.isInteger(pokedexNumber) && pokedexNumber > 0) {
             const existingNumber = await pokemons.findOne({
-                ...excludeFilter,
-                pokedexNumber
+                $and: [excludeFilter, { pokedexNumber }]
             });
             numberExists = Boolean(existingNumber);
         }

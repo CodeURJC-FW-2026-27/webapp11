@@ -23,10 +23,5 @@
     </div>
 
     <input type="file" id="{{imageUpload.inputId}}" name="image" class="visually-hidden" accept="image/*" {{#imageUpload.needsFileOnLoad}}required{{/imageUpload.needsFileOnLoad}} data-image-input>
-    {{#imageUpload.needsFileOnLoad}}
-    <div class="invalid-feedback">Selecciona una imagen PNG o JPG.</div>
-    {{/imageUpload.needsFileOnLoad}}
-    {{^imageUpload.required}}
-    <div class="invalid-feedback">La imagen del movimiento debe ser PNG o JPG.</div>
-    {{/imageUpload.required}}
+    <div class="invalid-feedback" data-image-error>{{#imageUpload.required}}Selecciona una imagen PNG o JPG.{{/imageUpload.required}}{{^imageUpload.required}}La imagen del movimiento debe ser PNG o JPG.{{/imageUpload.required}}</div>
 </div>
