@@ -1,19 +1,33 @@
 const abilityStatus = document.getElementById('ability-status');
 const abilityList = document.getElementById('ability-list');
 
-function showAbilityErrors(errors) {
+/**
+ * Displays movement errors in the shared Bootstrap error modal.
+ *
+ * @param {string|string[]} errors - Error message or list of messages
+ * @param {string} [title='Error al guardar el movimiento'] - Modal heading text
+ */
+function showAbilityErrors(errors, title = 'Error al guardar el movimiento') {
+    const modal = document.getElementById('ability-error-modal');
+    const titleElement = document.getElementById('ability-error-title');
     const list = document.getElementById('ability-errors');
-    list.textContent = '';
-    for (const error of errors) {
-        const item = document.createElement('li');
-        item.textContent = error;
-        list.appendChild(item);
+    const errorList = Array.isArray(errors) ? errors : [errors];
+
+    if (titleElement) {
+        titleElement.textContent = title;
     }
-    if (window.bootstrap) {
-        const modal = document.getElementById('ability-error-modal');
+    if (list) {
+        list.textContent = '';
+        for (const error of errorList) {
+            const item = document.createElement('li');
+            item.textContent = error;
+            list.appendChild(item);
+        }
+    }
+    if (modal && window.bootstrap?.Modal) {
         bootstrap.Modal.getOrCreateInstance(modal).show();
-    } else {
-        abilityStatus.textContent = errors.join(' ');
+    } else if (abilityStatus) {
+        abilityStatus.textContent = errorList.join(' ');
     }
 }
 

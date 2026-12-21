@@ -10,31 +10,13 @@ document.addEventListener('DOMContentLoaded', () => {
     let pendingDeletion = null;
 
     /**
-     * Displays the Bootstrap error modal with the provided error message.
-     */
-    function showErrorModal(message) {
-        const modalElement = document.getElementById('abilityErrorModal');
-        const messageElement = document.getElementById('abilityErrorModalMessage');
-
-        if (messageElement) {
-            messageElement.textContent = message;
-        }
-
-        if (modalElement && window.bootstrap?.Modal) {
-            window.bootstrap.Modal.getOrCreateInstance(modalElement).show();
-        } else if (abilityStatus) {
-            abilityStatus.textContent = message;
-        }
-    }
-
-    /**
      * Inserts the empty-state card when the last remaining movement is deleted.
      */
     function showEmptyStateIfNeeded() {
         const remainingCards = abilityList.querySelectorAll('[data-ability-card]');
         if (remainingCards.length === 0 && !document.getElementById('empty-abilities')) {
             const emptyCard = document.createElement('div');
-            emptyCard.id = 'empty-abilities';
+            emptyCard.id = 'empty-abilities'; 
             emptyCard.className = 'wb-traffic-inner notika-shadow move-details-card';
             emptyCard.innerHTML = '<p class="mb-0 fw-bold text-dark">Este Pokémon no tiene movimientos registrados.</p>';
             abilityList.appendChild(emptyCard);
@@ -88,7 +70,10 @@ document.addEventListener('DOMContentLoaded', () => {
             if (submitButton) {
                 submitButton.disabled = false;
             }
-            showErrorModal(error.message || 'No se pudo conectar con el servidor para eliminar el movimiento.');
+            showAbilityErrors(
+                [error.message || 'No se pudo conectar con el servidor para eliminar el movimiento.'],
+                'Error al eliminar el movimiento'
+            );
         }
     }
 
