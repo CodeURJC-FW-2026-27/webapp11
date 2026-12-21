@@ -259,20 +259,19 @@ Access the application in your browser at `http://localhost:3000/`.
 ### Member Contributions
 
 #### Adrián Molero Miñana (@S0cr4te5)
-* **Task Description:** 
-
+* **Task Description:** Expanded the Pokémon dataset so infinite scroll spans at least three pages, unified move creation and inline editing on the server and client (removing the separate edit page), implemented the reusable image upload component with drag-and-drop, live preview, removal, and server-side image cleanup, and added AJAX Pokémon deletion with Bootstrap confirmation and error modals as well as image validation and dependency fixes.
 * **Top 5 Commits:**
-  1. 
-  2. 
-  3. 
-  4. 
-  5. 
+  1. [Expanded the number of Pokémon to meet project specification requirements](https://github.com/CodeURJC-FW-2026-27/webapp11/commit/44cb7962aec805a9b04957901c540823259f2940)
+  2. [Unified create and edit moves, and added ability form data parsing](https://github.com/CodeURJC-FW-2026-27/webapp11/commit/dd29d9f2d2b5104196cbad61bc5bf2276d797507)
+  3. [Add image upload functionality with drag-and-drop support and preview](https://github.com/CodeURJC-FW-2026-27/webapp11/commit/e60eb03a89b07dec2c4d59d5858c7582034c9672)
+  4. [Refactor ability form handling and validation](https://github.com/CodeURJC-FW-2026-27/webapp11/commit/f8bceea299a2a29cb153e998edbe7fdaf14f5cf6)
+  5. [Implement delete with AJAX Pokémon functionality with confirmation modal](https://github.com/CodeURJC-FW-2026-27/webapp11/commit/de4dd509255f22e615c6194ed333675a7a5637c5)
 * **Top 5 Files:**
-  1. 
-  2. 
-  3. 
-  4. 
-  5. 
+  1. [`pokemons.json`](https://github.com/CodeURJC-FW-2026-27/webapp11/blob/main/data/pokemons.json)
+  2. [`router.js`](https://github.com/CodeURJC-FW-2026-27/webapp11/blob/main/src/router.js)
+  3. [`ability-validation.js`](https://github.com/CodeURJC-FW-2026-27/webapp11/blob/main/public/js/ability-validation.js)
+  4. [`image-upload.js`](https://github.com/CodeURJC-FW-2026-27/webapp11/blob/main/public/js/image-upload.js)
+  5. [`helpers.js`](https://github.com/CodeURJC-FW-2026-27/webapp11/blob/main/src/helpers.js)
 
 #### Marcos Vidal Castillo (@Marcos-VC)
 * **Task Description:**  In charge of pagination, search, categories and filters. Implemented the reusable loading feedback system (inline and global Pokéball spinner overlay with CSS) and the AJAX infinite scroll (duplicate prevention, large-screen loading, listener cleanup). Also helped with Mustache templates to avoid duplicated code and fixed bugs in other functionalities.
