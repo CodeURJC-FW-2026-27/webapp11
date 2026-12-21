@@ -35,4 +35,4 @@ export async function initDb() {
     }
 }
 
-//mongosh pokedex --eval "db.pokemons.drop()" Para hacer pruebas y reiniciar la db
+// Run `mongosh pokedex --eval "db.pokemons.drop()"` to reset the database for testing

@@ -14,7 +14,7 @@
 - 
 - 2. METADATA & CONSTANTS
 -    - POKEMON_GENERATIONS: Generation options (Gen I through Gen IX)
--    - pokemonTypes: Available elemental types with Spanish labels and TCG icons
+-    - POKEMON_TYPES: Available elemental types with Spanish labels and TCG icons
 - 
 - 3. DATABASE INITIALIZATION & SEEDING (Rubric Item 2 & 30)
 -    - initDb(): Creates uploads folder, seeds 'pokemons.json' if collection is empty,
@@ -198,7 +198,7 @@ router.get('/api/pokemons', async (req, res) => {
         });
     } catch (error) {
         console.error('Error loading more pokemons:', error);
-        res.status(500).json({ error: 'Error loading more Pokemon' });
+        res.status(500).json({ error: 'Error al cargar más Pokémon.' });
     }
 });
 

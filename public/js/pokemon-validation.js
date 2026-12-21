@@ -255,7 +255,7 @@ if (pokemonForm) {
             }
 
             if (!result?.redirectUrl) {
-                throw new Error('Respuesta inválida del servidor.');
+                throw new Error('Invalid server response.');
             }
 
             // Keep the spinner visible for 1000ms before redirecting to the Pokémon detail page

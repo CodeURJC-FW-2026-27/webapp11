@@ -131,7 +131,7 @@ function setupAbilityForm(form, editContext = null) {
             }
 
             if (!result?.html || !result?.ability) {
-                throw new Error('Respuesta inválida del servidor.');
+                throw new Error('Invalid server response.');
             }
 
             // Keep the spinner visible for 1000ms before hiding it and updating the DOM
