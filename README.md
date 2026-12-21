@@ -292,21 +292,21 @@ Access the application in your browser at `http://localhost:3000/`.
   5. [`custom.css`](https://github.com/CodeURJC-FW-2026-27/webapp11/blob/main/custom.css)
 
 #### Lucas Román Jiménez (@Lucas-Roman-Jimenez)
-* **Task Description:** 
+* **Task Description:** In charge of client-side validation for Pokémon and move creation using Bootstrap and JavaScript. Implemented duplicate detection, image format validation, AJAX move creation, server-side error handling through Bootstrap modals, automatic form resetting and dynamic move list updates without page reloads. Also created reusable Mustache templates to avoid duplicated code and integrated the global loading spinner.
 
 * **Top 5 Commits:**
-  1. 
-  2. 
-  3. 
-  4. 
-  5. 
+  1. [Submit the new move form using AJAX and the global loader](https://github.com/CodeURJC-FW-2026-27/webapp11/commit/9f363f61eaa9312fb4db6b0ab281308edece8f15)
+  2. [Reset the move form and dynamically append new moves without reloading](https://github.com/CodeURJC-FW-2026-27/webapp11/commit/11ff1d34b6787edda31f9ac10eaca21a70014dc9)
+  3. [Check for duplicate move names using AJAX](https://github.com/CodeURJC-FW-2026-27/webapp11/commit/cec26b222f7e901463c26df53db36ddfa25201c4)
+  4. [Validate duplicate Pokémon names and Pokédex numbers on the client](https://github.com/CodeURJC-FW-2026-27/webapp11/commit/1faacbd169b02434cc4d044d51b4de2106cd0147)
+  5. [Replace native dialog with Bootstrap modal for move validation errors](https://github.com/CodeURJC-FW-2026-27/webapp11/commit/07b93874b8a9516613924b45c9324dc9d3d9e536)
 
 * **Top 5 Files:**
-  1. 
-  2. 
-  3. 
-  4. 
-  5. 
+  1. [`ability-validation.js`](https://github.com/CodeURJC-FW-2026-27/webapp11/blob/main/public/js/ability-validation.js)
+  2. [`pokemon.html`](https://github.com/CodeURJC-FW-2026-27/webapp11/blob/main/views/pokemon.html)
+  3. [`pokemon-validation.js`](https://github.com/CodeURJC-FW-2026-27/webapp11/blob/main/public/js/pokemon-validation.js)
+  4. [`router.js`](https://github.com/CodeURJC-FW-2026-27/webapp11/blob/main/src/router.js)
+  5. [`pokemon-form.html`](https://github.com/CodeURJC-FW-2026-27/webapp11/blob/main/views/pokemon-form.html)
 
 #### Omar Pozo Adán (@OmarPozoAdan)
 * **Task Description:** 
