@@ -157,10 +157,15 @@ if (pokemonForm) {
     description.addEventListener('input', validateDescription);
 
     // The upload component updates the file input before the event bubbles to the form.
-    pokemonForm.addEventListener('change', validateImage);
+    pokemonForm.addEventListener('change', (event) => {
+        if (event.target === pokemonImage) {
+            validateImage();
+        }
+    });
     pokemonForm.addEventListener('drop', validateImage);
     pokemonForm.querySelector('[data-remove-image-btn]')?.addEventListener('click', () => {
-        pokemonImage.setCustomValidity('');
+        resetFieldState(pokemonImage, imageError, defaultImageError);
+        imageError.classList.remove('d-block');
     });
 
     /**
