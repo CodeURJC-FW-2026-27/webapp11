@@ -275,21 +275,21 @@ Access the application in your browser at `http://localhost:3000/`.
   5. 
 
 #### Marcos Vidal Castillo (@Marcos-VC)
-* **Task Description:** 
+* **Task Description:**  In charge of pagination, search, categories and filters. Implemented the reusable loading feedback system (inline and global Pokéball spinner overlay with CSS) and the AJAX infinite scroll (duplicate prevention, large-screen loading, listener cleanup). Also helped with Mustache templates to avoid duplicated code and fixed bugs in other functionalities.
 
 * **Top 5 Commits:**
-  1. 
-  2. 
-  3. 
-  4. 
-  5. 
+  1. [infinite scroll](https://github.com/CodeURJC-FW-2026-27/webapp11/commit/c70b3dad38badf264176f1e4a639aaf9eb14f8af)
+  2. [pokeball spinner](https://github.com/CodeURJC-FW-2026-27/webapp11/commit/861ca0e53ce5b6fea256647781993fcb8d20c3b8)
+  3. [clean up duplicates and move images to docs](https://github.com/CodeURJC-FW-2026-27/webapp11/commit/c23586cf960e1db9e96be84f8770e45d718c44a1)
+  4. [Extract MongoDB connection and initDb to src/db.js](https://github.com/CodeURJC-FW-2026-27/webapp11/commit/efe408fd86669088572a4eb474a9edd41db59f00)
+  5. [Show current image preview and return to detail on cancel when editing pokemon](https://github.com/CodeURJC-FW-2026-27/webapp11/commit/f3043508374d2240bda4e95957850f861563abb1)
 
 * **Top 5 Files:**
-  1. 
-  2. 
-  3. 
-  4. 
-  5. 
+  1. [`router.js`] (https://github.com/CodeURJC-FW-2026-27/webapp11/blame/main/src/router.js)
+  2. [`infinite-scroll.js`] (https://github.com/CodeURJC-FW-2026-27/webapp11/blame/main/js/infinite-scroll.js)
+  3. [`loader.js`] (https://github.com/CodeURJC-FW-2026-27/webapp11/blame/main/js/loader.js)
+  4. [`index.html`](https://github.com/CodeURJC-FW-2026-27/webapp11/blob/main/home.html)
+  5. [`custom.css`](https://github.com/CodeURJC-FW-2026-27/webapp11/blob/main/custom.css)
 
 #### Lucas Román Jiménez (@Lucas-Roman-Jimenez)
 * **Task Description:** 
