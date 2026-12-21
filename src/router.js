@@ -1,52 +1,57 @@
 /**
-- ============================================================================
-- ROTOMWEB DEX - APPLICATION ROUTER & CONTROLLER (src/router.js)
-- ============================================================================
-- 
-- Central controller module implementing backend logic, database operations,
-- and routing for the RotomWeb Dex web application.
-- 
-- QUICK REFERENCE / TABLE OF CONTENTS FOR DEFENSE:
-- ----------------------------------------------------------------------------
-- 1. DATABASE & STORAGE SETUP
--    - MongoDB connection & collection selection ('pokedex' -> 'pokemons')
--    - Multer file upload configuration (destination: './uploads/')
-- 
-- 2. METADATA & CONSTANTS
--    - POKEMON_GENERATIONS: Generation options (Gen I through Gen IX)
--    - POKEMON_TYPES: Available elemental types with Spanish labels and TCG icons
-- 
-- 3. DATABASE INITIALIZATION & SEEDING (Rubric Item 2 & 30)
--    - initDb(): Creates uploads folder, seeds 'pokemons.json' if collection is empty,
--      and copies initial artwork from 'data/images/' to './uploads/'.
-- 
-- 4. POKÉDEX & NAVIGATION ROUTES
--    - GET  /               : Main page with 6-item pagination, search & filters (Rubric Items 3, 4, 5)
--    - GET  /api/pokemons   : JSON endpoint for infinite scroll pagination
--    - GET  /pokemon/:id    : Single Pokémon detail view with move list (Rubric Items 9, 10, 14)
--    - GET  /pokemon-form   : Form to create a new Pokémon (Rubric Item 19, 29)
-- 
-- 5. ERROR HANDLING ARCHITECTURE (Rubric Items 8, 28)
--    - renderError()        : Centralized helper to render 'error.html' with dynamic context
-- 
-- 6. VALIDATION & DATA PARSING (Rubric Items 6, 7, 15)
--    - validatePokemon()    : Server-side validation for Pokémon attributes & duplicity checks
--    - parsePokemonFormData(): Form data extraction and formatting for Pokémon entities
--    - validateAbility()    : Server-side validation for moves / abilities
-- 
-- 7. MAIN ENTITY (POKÉMON) CRUD HANDLERS
--    - POST /NewPokemon     : Create Pokémon in MongoDB & show confirmation (Rubric Items 6, 19, 20)
--    - GET  /pokemon/:id/edit: Load edit form populated with current Pokémon data (Rubric Item 12)
--    - POST /EditPokemon/:id : Update Pokémon data & image in MongoDB (Rubric Items 13, 20)
--    - POST /pokemon/:id/delete: Remove Pokémon from MongoDB using deleteOne (Rubric Items 11, 20)
-- 
-- 8. SECONDARY ENTITY (ABILITY / MOVE) CRUD HANDLERS
--    - POST /NewAbility     : Append move to Pokémon's array via $push (Rubric Items 15, 20)
--    - GET  /ability/:pId/:aId/edit: Load move edit form with existing stats (Rubric Item 17)
--    - POST /EditAbility/:pId/:aId : Update move in MongoDB using positional operator $ (Rubric Items 18, 20)
--    - POST /pokemon/:pId/ability/:aId/delete: Remove move via $pull (Rubric Items 16, 20)
--    - DELETE /api/pokemon/:pId/ability/:aId : JSON endpoint to delete move via AJAX
-- ============================================================================
+ * ============================================================================
+ * ROTOMWEB DEX - APPLICATION ROUTER & CONTROLLER (src/router.js)
+ * ============================================================================
+ *
+ * Central controller module implementing backend logic, database operations,
+ * and routing for the RotomWeb Dex web application.
+ *
+ * QUICK REFERENCE / TABLE OF CONTENTS FOR DEFENSE:
+ * ----------------------------------------------------------------------------
+ * 1. MODULE IMPORTS
+ *    - Express, Multer, constants, database, validators, and helpers
+ *
+ * 2. MAIN PAGE / POKÉDEX GRID WITH INFINITE SCROLL & FILTERS
+ *    - GET  /                               : Main page with 6-item pagination, search & filters (Rubric Items 3, 4, 5)
+ *    - GET  /api/pokemons                   : JSON endpoint for infinite scroll pagination
+ *    - GET  /api/pokemons/exists            : JSON endpoint to check duplicate Pokémon name/number
+ *    - GET  /api/pokemons/:id/abilities/exists : JSON endpoint to check duplicate move name
+ *
+ * 3. POKÉMON DETAIL VIEW & ASSOCIATED MOVES (Rubric Items 9, 10, 14, 15)
+ *    - GET  /pokemon/:id                    : Single Pokémon detail view with move list
+ *
+ * 4. FORM VIEW: CREATE POKÉMON (Rubric Items 19, 29)
+ *    - GET  /pokemon-form                   : Form to create a new Pokémon
+ *
+ * 5. SHARED HANDLER & ROUTES: CREATE AND EDIT POKÉMON (Rubric Items 6, 13, 19, 20)
+ *    - savePokemon()                        : Shared create/edit handler
+ *    - POST /NewPokemon                     : Create Pokémon in MongoDB & show confirmation
+ *
+ * 6. SHARED HANDLER & ROUTES: CREATE AND EDIT ABILITY / MOVE (Rubric Items 15, 18, 20)
+ *    - saveAbility()                        : Shared create/edit handler
+ *    - POST /NewAbility                     : Append move to Pokémon's array via $push
+ *
+ * 7. ROUTE: EDIT POKÉMON (Rubric Items 13, 20, 29)
+ *    - POST /EditPokemon/:id                : Update Pokémon data & image in MongoDB
+ *
+ * 8. ROUTE: EDIT ABILITY / MOVE (Rubric Items 18, 20)
+ *    - POST /EditAbility/:pId/:aId          : Update move in MongoDB using positional operator $
+ *
+ * 9. ROUTE: LOAD POKÉMON EDIT FORM (Rubric Items 12, 29)
+ *    - GET  /pokemon/:id/edit               : Load edit form populated with current Pokémon data
+ *
+ * 10. ROUTE: LOAD ABILITY EDIT FORM (Rubric Item 17)
+ *    - GET  /ability/:pId/:aId/edit         : Load move edit form with existing stats
+ *
+ * 11. ROUTE: DELETE POKÉMON (Rubric Items 11, 20)
+ *    - POST /pokemon/:id/delete             : Remove Pokémon from MongoDB using findOneAndDelete
+ *
+ * 12. ROUTE: DELETE ABILITY / MOVE (Rubric Items 16, 20)
+ *    - POST /pokemon/:pId/ability/:aId/delete : Remove move via $pull
+ *
+ * 13. API ROUTE: DELETE ABILITY / MOVE VIA AJAX
+ *    - DELETE /api/pokemon/:pId/ability/:aId : JSON endpoint to delete move via AJAX
+ * ============================================================================
  */
 
 // ----------------------------------------------------------------------------
@@ -66,7 +71,7 @@ import {
 } from './helpers.js';
 
 /**
-- Multer middleware instance to store uploaded artwork into './uploads/' directory
+ * Multer middleware instance to store uploaded artwork into './uploads/' directory
  */
 const upload = multer({ dest: './uploads/' });
 
@@ -78,8 +83,8 @@ const router = express.Router();
 export default router;
 
 /**
-- Helper function to query paginated and filtered Pokémon from MongoDB.
-- Shared between GET / (initial render) and GET /api/pokemons (infinite scroll).
+ * Helper function to query paginated and filtered Pokémon from MongoDB.
+ * Shared between GET / (initial render) and GET /api/pokemons (infinite scroll).
  */
 async function getPaginatedPokemons(query) {
     const limit = 6;
@@ -90,7 +95,8 @@ async function getPaginatedPokemons(query) {
 
     const filter = {};
     if (searchQuery) {
-        filter.name = { $regex: searchQuery, $options: 'i' };
+        const escapedSearch = searchQuery.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        filter.name = { $regex: escapedSearch, $options: 'i' };
     }
     if (typeFilter) {
         filter.type = typeFilter;
@@ -121,11 +127,11 @@ async function getPaginatedPokemons(query) {
 }
 
 // ============================================================================
-// 5. MAIN PAGE / POKÉDEX GRID WITH INFINITE SCROLL & FILTERS
+// 2. MAIN PAGE / POKÉDEX GRID WITH INFINITE SCROLL & FILTERS
 // ============================================================================
 /**
-- GET /
-- Main view displaying the initial Pokémon card grid (first 6 elements).
+ * GET /
+ * Main view displaying the initial Pokémon card grid (first 6 elements).
  */
 router.get('/', async (req, res) => {
     try {
@@ -185,8 +191,8 @@ router.get('/', async (req, res) => {
 });
 
 /**
-- GET /api/pokemons
-- JSON endpoint used by AJAX infinite scroll to fetch the next 6 Pokémon.
+ * GET /api/pokemons
+ * JSON endpoint used by AJAX infinite scroll to fetch the next 6 Pokémon.
  */
 router.get('/api/pokemons', async (req, res) => {
     try {
@@ -262,12 +268,12 @@ router.get('/api/pokemons/:id/abilities/exists', async (req, res) => {
 });
 
 // ============================================================================
-// 6. POKÉMON DETAIL VIEW & ASSOCIATED MOVES (Rubric Items 9, 10, 14, 15)
+// 3. POKÉMON DETAIL VIEW & ASSOCIATED MOVES (Rubric Items 9, 10, 14, 15)
 // ============================================================================
 /**
-- GET /pokemon/:id
-- Displays the complete profile of a single Pokémon identified by its pokedexNumber.
-- Shows all primary attributes, artwork, action buttons, list of moves, and the form to add moves.
+ * GET /pokemon/:id
+ * Displays the complete profile of a single Pokémon identified by its pokedexNumber.
+ * Shows all primary attributes, artwork, action buttons, list of moves, and the form to add moves.
  */
 router.get('/pokemon/:id', async (req, res) => {
     // Query MongoDB by pokedexNumber (unique integer ID)
@@ -317,12 +323,12 @@ router.get('/pokemon/:id', async (req, res) => {
 });
 
 // ============================================================================
-// 7. FORM VIEW: CREATE POKÉMON (Rubric Items 19, 29)
+// 4. FORM VIEW: CREATE POKÉMON (Rubric Items 19, 29)
 // ============================================================================
 /**
-- GET /pokemon-form
-- Renders the form to register a new Pokémon.
-- Reuses the 'pokemon-form.html' view with isEdit: false (Rubric Item 29).
+ * GET /pokemon-form
+ * Renders the form to register a new Pokémon.
+ * Reuses the 'pokemon-form.html' view with isEdit: false (Rubric Item 29).
  */
 router.get('/pokemon-form', (req, res) => {
     const types = Object.entries(POKEMON_TYPES).map(([value, info]) => ({
@@ -353,7 +359,7 @@ router.get('/pokemon-form', (req, res) => {
 });
 
 // ============================================================================
-// 12. SHARED HANDLER & ROUTES: CREATE AND EDIT POKÉMON (Rubric Items 6, 13, 19, 20)
+// 5. SHARED HANDLER & ROUTES: CREATE AND EDIT POKÉMON (Rubric Items 6, 13, 19, 20)
 // ============================================================================
 /**
  * Shared handler for creating (isEdit = false) and updating (isEdit = true) a Pokémon.
@@ -452,7 +458,7 @@ async function savePokemon(req, res, isEdit) {
 router.post('/NewPokemon', upload.single('image'), (req, res) => savePokemon(req, res, false));
 
 // ============================================================================
-// 14. SHARED HANDLER & ROUTES: CREATE AND EDIT ABILITY / MOVE (Rubric Items 15, 18, 20)
+// 6. SHARED HANDLER & ROUTES: CREATE AND EDIT ABILITY / MOVE (Rubric Items 15, 18, 20)
 // ============================================================================
 /**
  * Shared handler for creating (isEdit = false) and updating (isEdit = true) a move.
@@ -585,22 +591,22 @@ async function saveAbility(req, res, isEdit) {
 router.post('/NewAbility', upload.single('image'), (req, res) => saveAbility(req, res, false));
 
 // ============================================================================
-// 15. ROUTE: EDIT POKÉMON (Rubric Items 13, 20, 29)
+// 7. ROUTE: EDIT POKÉMON (Rubric Items 13, 20, 29)
 // ============================================================================
 router.post('/EditPokemon/:id', upload.single('image'), (req, res) => savePokemon(req, res, true));
 
 // ============================================================================
-// 16. ROUTE: EDIT ABILITY / MOVE (Rubric Items 18, 20)
+// 8. ROUTE: EDIT ABILITY / MOVE (Rubric Items 18, 20)
 // ============================================================================
 router.post('/EditAbility/:pokemon_id/:ability_id', upload.single('image'), (req, res) => saveAbility(req, res, true));
 
 // ============================================================================
-// 17. ROUTE: LOAD POKÉMON EDIT FORM (Rubric Items 12, 29)
+// 9. ROUTE: LOAD POKÉMON EDIT FORM (Rubric Items 12, 29)
 // ============================================================================
 /**
-- GET /pokemon/:id/edit
-- Renders the pre-populated form to edit an existing Pokémon.
-- Reuses the 'pokemon-form.html' template with isEdit: true (Rubric Item 29).
+ * GET /pokemon/:id/edit
+ * Renders the pre-populated form to edit an existing Pokémon.
+ * Reuses the 'pokemon-form.html' template with isEdit: true (Rubric Item 29).
  */
 router.get('/pokemon/:id/edit', async (req, res) => {
     let pokemonId = Number(req.params.id);
@@ -654,11 +660,11 @@ router.get('/pokemon/:id/edit', async (req, res) => {
 });
 
 // ============================================================================
-// 18. ROUTE: LOAD ABILITY EDIT FORM (Rubric Item 17)
+// 10. ROUTE: LOAD ABILITY EDIT FORM (Rubric Item 17)
 // ============================================================================
 /**
-- GET /ability/:pokemon_id/:ability_id/edit
-- Renders the pre-populated edit form for a secondary entity (Move / Ability).
+ * GET /ability/:pokemon_id/:ability_id/edit
+ * Renders the pre-populated edit form for a secondary entity (Move / Ability).
  */
 router.get('/ability/:pokemon_id/:ability_id/edit', async (req, res) => {
     let pokemonId = Number(req.params.pokemon_id);
@@ -722,14 +728,14 @@ router.get('/ability/:pokemon_id/:ability_id/edit', async (req, res) => {
 });
 
 // ============================================================================
-// 19. ROUTE: DELETE POKÉMON (Rubric Items 11, 20)
+// 11. ROUTE: DELETE POKÉMON (Rubric Items 11, 20)
 // ============================================================================
 /**
-- POST /pokemon/:id/delete
-- Deletes the primary entity (Pokémon) from MongoDB:
-- 1. Extracts pokedexNumber from params.
-- 2. Calls pokemons.deleteOne({ pokedexNumber: id }).
-- 3. Renders confirmation page redirecting back to main Pokédex grid.
+ * POST /pokemon/:id/delete
+ * Deletes the primary entity (Pokémon) from MongoDB:
+ * 1. Extracts pokedexNumber from params.
+ * 2. Calls pokemons.findOneAndDelete({ pokedexNumber: id }).
+ * 3. Renders confirmation page redirecting back to main Pokédex grid.
  */
 router.post('/pokemon/:id/delete', async (req, res) => {
     try {
@@ -790,14 +796,14 @@ router.post('/pokemon/:id/delete', async (req, res) => {
 });
 
 // ============================================================================
-// 20. ROUTE: DELETE ABILITY / MOVE (Rubric Items 16, 20)
+// 12. ROUTE: DELETE ABILITY / MOVE (Rubric Items 16, 20)
 // ============================================================================
 /**
-- POST /pokemon/:pokemon_id/ability/:ability_id/delete
-- Deletes a secondary entity (Move) from a Pokémon's embedded array:
-- 1. Matches parent Pokémon by pokedexNumber.
-- 2. Uses MongoDB $pull operator to remove the ability object with matching id.
-- 3. Renders confirmation page with button returning to the Pokémon's profile.
+ * POST /pokemon/:pokemon_id/ability/:ability_id/delete
+ * Deletes a secondary entity (Move) from a Pokémon's embedded array:
+ * 1. Matches parent Pokémon by pokedexNumber.
+ * 2. Uses MongoDB $pull operator to remove the ability object with matching id.
+ * 3. Renders confirmation page with button returning to the Pokémon's profile.
  */
 router.post('/pokemon/:pokemon_id/ability/:ability_id/delete', async (req, res) => {
     const pokemonId = Number(req.params.pokemon_id);
@@ -820,12 +826,12 @@ router.post('/pokemon/:pokemon_id/ability/:ability_id/delete', async (req, res) 
 });
 
 // ============================================================================
-// 21. API ROUTE: DELETE ABILITY / MOVE VIA AJAX
+// 13. API ROUTE: DELETE ABILITY / MOVE VIA AJAX
 // ============================================================================
 /**
-- DELETE /api/pokemon/:pokemon_id/ability/:ability_id
-- JSON endpoint used by AJAX to remove a move from a Pokémon's abilities array.
-- Cleans up any custom uploaded ability image and returns HTTP 400, 404, or 500 on error.
+ * DELETE /api/pokemon/:pokemon_id/ability/:ability_id
+ * JSON endpoint used by AJAX to remove a move from a Pokémon's abilities array.
+ * Cleans up any custom uploaded ability image and returns HTTP 400, 404, or 500 on error.
  */
 router.delete('/api/pokemon/:pokemon_id/ability/:ability_id', async (req, res) => {
     try {
