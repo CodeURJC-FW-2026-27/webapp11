@@ -234,3 +234,95 @@ Access the application in your browser at `http://localhost:3000/`.
   4. [router.js] (https://github.com/CodeURJC-FW-2026-27/webapp11/blame/main/src/router.js)
   5. [custom.css] (https://github.com/CodeURJC-FW-2026-27/webapp11/blob/main/public/custom.css)
 
+## Práctica 3
+
+### Execution Instructions
+
+#### Requirements
+* **Node.js**: v18.x or higher
+* **MongoDB**: v6.0 or higher (running on port `27017`)
+* **npm**: v9.x or higher
+
+#### Steps to Run
+
+
+### File Description
+
+
+---
+
+### Demonstration Video
+* **YouTube Video Link**:[Demo RotomDexWeb con AJAX] (https://youtu.be/Q7JeQNiEN6M) 
+
+---
+
+### Member Contributions
+
+#### Adrián Molero Miñana (@S0cr4te5)
+* **Task Description:** 
+
+* **Top 5 Commits:**
+  1. 
+  2. 
+  3. 
+  4. 
+  5. 
+* **Top 5 Files:**
+  1. 
+  2. 
+  3. 
+  4. 
+  5. 
+
+#### Marcos Vidal Castillo (@Marcos-VC)
+* **Task Description:** 
+
+* **Top 5 Commits:**
+  1. 
+  2. 
+  3. 
+  4. 
+  5. 
+
+* **Top 5 Files:**
+  1. 
+  2. 
+  3. 
+  4. 
+  5. 
+
+#### Lucas Román Jiménez (@Lucas-Roman-Jimenez)
+* **Task Description:** 
+
+* **Top 5 Commits:**
+  1. 
+  2. 
+  3. 
+  4. 
+  5. 
+
+* **Top 5 Files:**
+  1. 
+  2. 
+  3. 
+  4. 
+  5. 
+
+#### Omar Pozo Adán (@OmarPozoAdan)
+* **Task Description:** 
+
+* **Top 5 Commits:**
+  1. 
+  2. 
+  3. 
+  4. 
+  5. 
+
+* **Top 5 Files:**
+  1. 
+  2. 
+  3. 
+  4. 
+  5. 
+
+
