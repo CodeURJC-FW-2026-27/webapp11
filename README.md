@@ -245,9 +245,39 @@ Access the application in your browser at `http://localhost:3000/`.
 
 #### Steps to Run
 
+```bash
+# Clone the repository and enter the directory
+git clone https://github.com/CodeURJC-FW-2026-27/webapp11.git
+cd webapp11
+
+# Install dependencies
+npm install
+
+# Start MongoDB service (in a separate terminal or background)
+mongod
+
+# Start the application
+npm start
+```
+Access the application in your browser at `http://localhost:3000/`.
 
 ### File Description
 
+* **`app.js`**: Application entry point. Configures Express, static file serving (`/public` and `/uploads`), and Mustache Express template engine.
+* **`src/router.js`**: Main controller handling database initialization (`initDb`), pagination, search, filters, image uploads with Multer, form validations, and CRUD routes for Pokémon and moves.
+* **`src/constants.js`**: Exports Pokemon generations and types, as well as move categories save.
+* **`src/db.js`**: Exports the database to the main router.
+* **`src/helpers.js`**: Exports image upload context, error rendering and form data extraction helpers.
+* **`src/validators.js`**: Exports server-side validations for Pokemons and its abilities.
+* **`data/pokemons.json`**: Initial dataset used to seed MongoDB on application startup when empty.
+* **`views/header.html` & `views/footer.html`**: Reusable Mustache partials for navigation and footer layout.
+* **`views/index.html`**: Main Pokédex view displaying the paginated Pokémon grid.
+* **`views/pokemon.html`**: Detail view displaying Pokémon info, artwork, moves, and action forms.
+* **`views/ability-form` & `views/pokemon-form.html`**: Mustache partials for AJAX real-time validated creation and edition forms.
+* **`views/ability-card.html`**: Reusable Mustache partial for ability view and description.
+* **`views/confirmation.html`**: Reusable confirmation page for create, edit, and delete operations.
+* **`views/error.html` & `views/form-error.html`**: Error page and partial for validation and server error display.
+* **`views/image-upload.html`**: Mustache partial used to check and upload images inside different forms with real-time validation.
 
 ---
 
@@ -308,20 +338,20 @@ Access the application in your browser at `http://localhost:3000/`.
   5. [`pokemon-form.html`](https://github.com/CodeURJC-FW-2026-27/webapp11/blob/main/views/pokemon-form.html)
 
 #### Omar Pozo Adán (@OmarPozoAdan)
-* **Task Description:** 
+* **Task Description:** Responsible for AJAX implementation inside form-related web components such as movement deletion or creation, form sending and real time server-side validations. Helped to clean unused views and other old-dated code files that did not line up with the actual app, as well as patched several unexpected validation issues (unabilty to save edited Pokemons or lack of error explanation when saving a Pokemon without an image).
 
 * **Top 5 Commits:**
-  1. 
-  2. 
-  3. 
-  4. 
-  5. 
+  1. [Implementation of AJAX in movement deletion.] (https://github.com/CodeURJC-FW-2026-27/webapp11/commit/38267a287d4c89efb227f34f280e859a84ca5aa5) 
+  2. [Cleaning of unused views and fixing of minor changes related to Bootstrap and real-time validation.] (https://github.com/CodeURJC-FW-2026-27/webapp11/commit/b7507061067ec63af1d3d556d6e39ea59f690611)
+  3. [AJAX implementation on server-related validations.] (https://github.com/CodeURJC-FW-2026-27/webapp11/commit/57c5bd0f017ae165e6a468df48bda74e070c25fd)
+  4. [Integration of AJAX in all forms' sending.] (https://github.com/CodeURJC-FW-2026-27/webapp11/commit/42953721c4348a46d7a86ac2b64c88dd86a42690) 
+  5. [Patching of some bugs and unseen exceptions.] (https://github.com/CodeURJC-FW-2026-27/webapp11/commit/3fc41d6fb51656cc481e219fddef5b7b569d5374) 
 
 * **Top 5 Files:**
-  1. 
-  2. 
-  3. 
-  4. 
-  5. 
+  1. [`pokemon-validation.js`](https://github.com/CodeURJC-FW-2026-27/webapp11/blob/main/public/js/pokemon-validation.js) 
+  2. [`router.js`](https://github.com/CodeURJC-FW-2026-27/webapp11/blob/main/src/router.js) 
+  3. [`delete-ability.js`](https://github.com/CodeURJC-FW-2026-27/webapp11/blob/main/public/js/delete-ability.js) 
+  4. [`pokemon-form.html`](https://github.com/CodeURJC-FW-2026-27/webapp11/blob/main/views/pokemon-form.html) 
+  5. [`pokemon.html`](https://github.com/CodeURJC-FW-2026-27/webapp11/blob/main/views/pokemon.html) 
 
 
